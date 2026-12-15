@@ -274,9 +274,11 @@ The table lists expected results for the reference implementation, not completed
 
 ### Integration acceptance
 
-Technical integration, interface compatibility checks, UI and API integration, and controlled tests using isolated fixtures can proceed with the current implementation. Configure and verify the intended Testnet environment before running transactions. Keep purchases on partner positions outside controlled tests disabled until the settlement safeguards below are verified. Technical integration does not require completion of the entire SOW3 scope.
+**Phase 1: Technical integration and preliminary E2E testing.** Connect the Position Interface, Worker API, trading UI and wallet. Verify the intended Testnet environment before running transactions. Run preliminary end-to-end tests with isolated test accounts and positions using the current implementation. This phase does not require completion of the entire SOW3 scope.
 
-Before enabling purchases for partner traders, require regression evidence for the following settlement safeguards:
+**Phase 2: Final acceptance.** TOSBI must verify the settlement safeguards below, including regression coverage for the agreed partial reduction behavior, passing regression and full CI evidence, and the deployed WASM hash matching the tested build. Both teams must then run final E2E tests against the verified partner deployment. Keep purchases on partner positions outside controlled tests disabled until these acceptance checks pass.
+
+Required settlement safeguards:
 
 - A pre-expiry close must follow the close path even if processed after expiry. A failed position read must leave expiry settlement available.
 - Validate close prices against a close-time average without a latest-price fallback. Require `t_mint < close_ts <= now`, unchanged owner, asset and direction, and an eligible source.
@@ -314,6 +316,6 @@ Read fresh `config.params` and `/api/vol-tables` before testing. The settlement 
 
 The reference Keeper configuration scans up to 10 protection records and attempts at most one settlement per scheduled run. Settlement may take longer when many protections become eligible at the same time.
 
-Before running partner integration transactions, obtain the partner Worker URL and Position Interface contract ID. Compare Section 5 state with direct vault reads and verify the deployed WASM hash against the reviewed build. Confirm the Keeper is working for settlement tests. Before enabling purchases outside controlled tests, verify the settlement safeguards and acceptance conditions in Section 6.
+Before preliminary E2E transactions, obtain the partner Worker URL and Position Interface contract ID. Compare Section 5 state with direct vault reads, verify the deployed WASM hash against the reviewed baseline build and confirm Keeper activity for settlement tests. Before final acceptance E2E, verify that the deployed WASM matches the tested build with the required settlement safeguards. Enable purchases outside controlled tests only after the acceptance checks in Section 6 pass.
 
 Source references at the reviewed revision (repository access may be required) include the [Position Interface](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/contracts/protection/src/position.rs), [mock contract](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/contracts/mock-perpdex/src/lib.rs), [vault](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/contracts/protection/src/lib.rs), [Worker routes](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/pricer/src/worker.ts) and [E2E scenarios](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/pricer/scripts/e2e.ts).
