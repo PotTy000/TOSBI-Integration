@@ -74,3 +74,70 @@ Use exact field names and numeric enum values. Times are Unix seconds. Scale qua
 - Fail for unknown IDs. The vault maps a failed read to `PositionUnavailable` at purchase and `NotClosed` during early settlement.
 
 At purchase the vault requires Open, matching owner, asset and direction, `size >= qty` and ledger time at least `open_ts + min_position_age`. The absolute mark change times 10,000 must be at most `p_start × mark_tol_bps`. Here `p_start` is the partner mark at quote time. See Section 5 for the consequences of reducing below `qty`. The vault does not independently validate the starting mark against Reflector.
+
+## 5. Protection Integration
+
+Use JSON objects for POST requests. Preserve decimal strings for large integers and lowercase hex for bytes. Apply the Section 4 scale to raw token amounts, quantities and prices. Keep IDs and Unix times unscaled.
+
+### Select an open position
+
+Call `GET /api/state?addr=<G-account>`. Match `network`, `vault`, `perpdex` and `asset` (code, issuer, contract) to the agreed environment. Check `paused`, `config.params`, pool `state`, `exposure` and `wallet` (balance, reserved). Stop on a mismatch.
+
+Read `GET /api/position?id=<hex>` and verify Section 4 against the connected account. Use the partner's trading actions to manage positions. The Worker’s `/api/tx` actions `open`, `reduce`, `close` and `liquidate` assume the mock contract.
+
+### Request and display a quote
+
+Send `POST /api/quote`. This example assumes a matching open position and a published one-day bucket.
+
+```json
+{
+  "positionId": "0000000000000000000000000000000000000000000000000000000000000001",
+  "amount": "500",
+  "duration": 86400,
+  "rangeBps": 2500
+}
+```
+
+- `amount` is tUSDC notional in human units. Use 1–9 whole digits and optionally 1–7 fractional digits. Stay above zero, at or below 50,000 and within remaining size times mark. Vault limits can be tighter.
+- `duration` is an integer in seconds. Select an asset bucket from `GET /api/vol-tables`. Check vault limits separately.
+- `rangeBps` is an integer from 500 to 5000. At 2500 the example caps payout at 125 tUSDC.
+
+A priced response includes `quote`, pricing `breakdown` and the Pricer’s 128-hex-character `signature`. Check for `rejected` before using `tx`. Only a successful simulation returns unsigned base64 transaction XDR in `tx`.
+
+Match `quote.vault`, `perpdex`, `position_id`, `trader`, `asset` and `direction` (`long` or `short`). Display `amount`, protected `qty`, start and boundary prices (`p_start`, `p_end`), `duration`, `premium`, `fee` and `max_payout`. Show a countdown to `expires_at`, 30 seconds after `quoted_at`. Discard expired offers. In the quote, `vol_bps` is numeric. The u64 `nonce`, duration and timestamps are decimal strings, as are i128 amounts and prices.
+
+### Sign and submit
+
+Decode the envelope for the agreed network. Check the owner as source, fee, authorization entries and single vault invocation `buy_protection(quote, sig)` against the displayed terms and signature. Reject unexpected operations or transfers. The Pricer signs the quote. The wallet signs the transaction. If the trader cancels, stop.
+
+Send `POST /api/submit` with `{"xdr":"<signed base64 transaction>"}`. Save the transaction hash. The Worker polls up to 20 times for PENDING or DUPLICATE. A receipt contains `hash`, `status` and, when available, `ledger`, `createdAt` and `result`.
+
+For a purchase, require SUCCESS and confirm the vault record. Store the returned `result` as the decimal u64 protection ID alongside network, vault, PerpDEX, position ID, trader and purchase hash. Never infer it from `nextId`. On FAILED inspect the ledger failure. On NOT_FOUND, timeout, missing result or any uncertain status, reconcile by transaction hash through RPC before trying again.
+
+### Handle failures
+
+| Response | UI action |
+| --- | --- |
+| HTTP 200 with `rejected.name` and `needs` (additional signer addresses) | Stop. For AuthRequired check the source and required signers. Quote rejections omit the optional diagnostic `detail`. |
+| PositionTooNew, MarkMoved, QuoteExpired | Wait for minimum age or refresh the mark, then request fresh terms. |
+| AlreadyCovered, NonceUsed | Reconcile the previous purchase first. One active protection per PerpDEX and position ID. |
+| PositionUnavailable, PositionNotOpen or owner, asset, direction or size mismatch | Reload the position and check the mapping. |
+| InsufficientCapital, WalletCapExceeded, UtilizationCap, ConcentrationCap | Show the binding limit. Reduce requested cover or wait for capacity. |
+| Paused, AssetDisabled, PerpdexNotAllowed | Disable purchase and confirm configuration with TOSBI. |
+| HTTP 400 with `error` | Check inputs, account funding, open status, notional and liquidity limits. |
+| HTTP 503 with `error` | Position, price or risk data may be unavailable. Respect any volatility pause and retry later. |
+| HTTP 500, unknown rejection or network error | Preserve diagnostics and reconcile any submitted transaction. Never show a purchase on HTTP status alone. |
+
+### Track and settle
+
+Read `GET /api/protection?id=<decimal>` with 1–19 digits. The vault returns an optional record. Treat a missing record as unconfirmed. Show Active (0) with `max_payout` and `t_expire`. Coverage starts at `t_active = t_mint + activation_delay`. Expiry is `t_mint + duration`. Active can include the activation delay or a pending settlement after expiry.
+
+The Keeper is scheduled every minute and checks for due protections. A funded caller can also request `POST /api/tx` with `{"source":"<G-account>","action":"settle","id":"42"}`, sign the returned `tx` and submit as above. For eligible early settlement use `settle_early`. The return value is the payout.
+
+- At or after expiry, `settle` uses the oracle average over the stored window ending at expiry. With no valid average, retry on OracleStale. From `t_expire + stale_max` the vault can use the last price and mark settlement degraded. Without that price it still returns OracleStale.
+- Before expiry the Keeper requests early settlement for Closed, Liquidated or Open with `size < qty`. The vault uses close time (current time if absent) or current time for reduction. If that timestamp reaches expiry, the vault uses normal settlement. Before activation it yields zero. Otherwise the vault uses the oracle price at that time or the latest price if absent. For a terminal position it accepts a close price within `close_tol_bps` of that reference.
+- **Real-position restriction.** A reduction below covered quantity can settle the entire protection. Normal expiry ignores a prior close. Early settlement lacks strict close-time bounds, identity and allowlist rechecks and a close-time average. A late `settle_early` call can still use a pre-expiry close while `settle` uses expiry prices. Together with the starting-mark limitation in Section 4, these can change the payout. Keep real positions disabled pending Section 6 verification.
+
+For Settled (1), display `settle_price` and `payout`. The adverse gap is start minus settlement for LONG and settlement minus start for SHORT. A nonpositive gap pays zero. Otherwise payout in raw units is `min(max_payout, floor(qty × gap / 10000000))`. The vault clears the full reservation, deducts only the payout from capital and transfers positive payouts to the trader. A repeat call fails with AlreadySettled.
+
+Match `GET /api/settled-events` rows by `protection_id` for `early`, `degraded` and `txHash`. Link the settlement transaction and retain the evidence locally. The endpoint only scans available RPC history.
