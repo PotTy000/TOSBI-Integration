@@ -60,6 +60,8 @@ This guide applies to any compatible PerpDEX. Before connecting a partner tradin
 | Both teams | Identify who supplies protection capital. Check that the vault has room for the intended payout under its available balance, reservations, pending withdrawals and risk limits. Confirm who monitors Keeper failures. |
 | Trading UI | Use a funded Stellar Testnet account with XLM for fees and reserves, a wallet that signs transaction XDR for that network, and a trustline to the confirmed tUSDC issuer. Connect the position owner’s account. It needs enough tUSDC for premium and fee. |
 
+For a new Testnet account, prepare the wallet in this order: fund it with Testnet XLM, create and sign a trustline transaction for the agreed tUSDC asset, submit it and confirm success, then request tUSDC from the faucet if available and eligible. Check `wallet.balance` through `GET /api/state?addr=<G-account>` before requesting protection. See [Supporting API actions](#supporting-api-actions) in Section 5 for the trustline and faucet requests.
+
 Test connectivity from the actual UI origin. The Worker returns JSON without explicit CORS headers. Use a same-origin route or a reviewed server relay if direct browser requests fail.
 
 ## 4. Position Interface
