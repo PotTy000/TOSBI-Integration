@@ -11,23 +11,42 @@ PerpDEX partners can begin technical integration and compatibility testing on St
 ## 2. Integration Architecture
 
 ```mermaid
-flowchart TD
-  UI["PerpDEX trading UI"] <-->|"Quote, transaction and status"| W["Worker API"]
-  UI <-->|"Review and sign"| A["Trader wallet"]
-  W --> P["Pricer"]
-  W -->|"Read position"| D["PerpDEX or adapter"]
-  W -->|"Relay signed purchase"| V["Protection Vault"]
-  K["Keeper"] -->|"Request settlement"| V
-  V -->|"Position Interface"| D
-  V -->|"Read prices"| O["Reflector"]
-  V -->|"Pay trader"| T["tUSDC token"]
+flowchart TB
+  subgraph OFF["Off-chain"]
+    UI["PerpDEX Trading UI"]
+    A["Trader Wallet"]
+    subgraph W["TOSBI Worker"]
+      API["HTTP API"]
+      P["Pricer"]
+      K["Keeper"]
+    end
+    RPC["Stellar RPC"]
+    UI <-->|"Review and sign transaction"| A
+    UI <-->|"Quote, signed transaction and status"| API
+    API <-->|"Request pricing / signed quote"| P
+    API <-->|"Read, simulate and submit"| RPC
+    K <-->|"Read and submit settlement"| RPC
+  end
+  subgraph ON["On-chain: Stellar Testnet"]
+    D["PerpDEX Position Interface (Native or Adapter)"]
+    V["Protection Vault"]
+    O["Reflector Oracle"]
+    T["tUSDC Token"]
+    V -->|"get_position"| D
+    V -->|"Read settlement prices"| O
+    V -->|"Premium, fee and payout transfers"| T
+  end
+  RPC -->|"Read position"| D
+  RPC -->|"Read / invoke"| V
 ```
 
-**Worker API.** TOSBI runs the off-chain Worker, Pricer and Keeper. The Pricer signs the terms. The vault requires trader authorization. The PerpDEX UI must check the transaction before asking the wallet to sign. Keep signing keys out of API requests.
+**Worker API.** TOSBI runs the HTTP API, Pricer and Keeper within the off-chain Worker. The API supplies the Pricer with position and vault data read through Stellar RPC. The Pricer signs the protection terms. The trading UI checks the unsigned transaction and obtains trader authorization from the wallet before submitting the signed transaction through the API. Keep private signing keys out of API requests.
 
-**Position Interface.** The PerpDEX owns the on-chain position records and any adapter. The Protection Vault reads the allowlisted contract directly on Soroban. It checks the signed terms and position at purchase, controls reserves and pays the trader. Anyone, including the Keeper, can trigger settlement but cannot set the payout.
+**Position Interface.** The PerpDEX owns the on-chain position records and any adapter. The Protection Vault reads the allowlisted contract directly on Soroban when checking purchases and during early settlement. The vault verifies signed terms, controls reserves and transfers tUSDC for premiums, fees and payouts through the token contract.
 
-**Shared responsibility.** Both teams must agree on the position source and verify that the Worker and vault use the same contract. The Worker uses one configured `PERPDEX_ID`. A position ID alone cannot select another venue.
+**Settlement.** The Keeper reads protection records and, before expiry, position data through Stellar RPC to decide whether to submit a settlement transaction. The Protection Vault calculates the payout. Anyone can submit an eligible settlement transaction; the Keeper has no exclusive settlement authority.
+
+**Shared responsibility.** Both teams must agree on the position source and verify that the Worker is configured for the contract allowlisted in the vault. The Worker uses one configured `PERPDEX_ID`. A position ID alone cannot select another venue.
 
 ## 3. Integration Requirements
 
