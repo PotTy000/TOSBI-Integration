@@ -47,7 +47,7 @@ TOSBI operates as a separate position protection layer on Stellar Testnet. The p
 
 The architecture consists of two layers:
 
-- **Off-chain:** API, protection pricing, quote signing, transaction preparation, and settlement automation.
+- **Off-chain:** TypeScript SDK, API, protection pricing, quote signing, transaction preparation, settlement automation, event indexing, and off-chain storage.
 - **On-chain:** Quote and position verification, capital management, settlement, and payouts.
 
 #### System Architecture Diagram
@@ -59,18 +59,28 @@ flowchart TB
         subgraph Partner["Partner"]
             UI["Trading UI<br/>Trade & Protect"]
             Wallet["Trader Wallet"]
+            SDK["TypeScript SDK<br/>@tosbi/sdk"]
             UI <-->|Transaction signing| Wallet
+            UI --> SDK
         end
         subgraph Worker["TOSBI Worker"]
-            API["HTTP API<br/>Quote / TX / Status"]
+            API["Worker API / Indexer API"]
             Pricer["Pricer"]
             Keeper["Keeper"]
+            Indexer["Indexer"]
+            KV["Cloudflare KV"]
+            DB["Cloudflare D1"]
             API <--> Pricer
+            Pricer --> KV
+            Keeper --> KV
+            Keeper --> DB
+            Indexer --> DB
+            API -->|History and metrics| DB
         end
-        UI <-->|1. HTTP API| API
+        SDK <-->|1. HTTP API| API
     end
 
-    RPC["Stellar Testnet RPC<br/>Read / Simulate / Submit"]
+    RPC["Stellar Testnet RPC<br/>Read / Simulate / Submit / Events"]
 
     subgraph ON["On-chain Layer — Stellar Testnet"]
         direction LR
@@ -90,6 +100,8 @@ flowchart TB
     API --> RPC
     Pricer --> RPC
     Keeper --> RPC
+    Indexer -->|Read events| RPC
+    SDK -.->|Direct contract reads| RPC
     UI -->|Trading transactions| RPC
     RPC --> Positions
     RPC --> PI
@@ -99,8 +111,8 @@ flowchart TB
     classDef tosbi fill:#ccfbf1,stroke:#0d9488,color:#134e4a
     classDef external fill:#f1f5f9,stroke:#94a3b8,color:#334155
     class UI,Positions,PI partner
-    class API,Pricer,Keeper,Vault tosbi
-    class Wallet,RPC,Oracle,USDC external
+    class SDK,API,Pricer,Keeper,Indexer,Vault tosbi
+    class Wallet,RPC,Oracle,USDC,KV,DB external
 ```
 
 *Figure 1. Partner PerpDEX Testnet Integration Architecture.*
@@ -111,9 +123,13 @@ flowchart TB
 |---|---|
 | Partner Trading UI | Allows traders to purchase and monitor protection. |
 | Trader Wallet | Signs and authorizes trader transactions. |
+| TypeScript SDK (`@tosbi/sdk`) | Supports quote requests, transaction submission, and protection queries. |
 | TOSBI API | Handles quote requests, transaction preparation, submission, and protection queries. |
 | Pricer | Calculates premiums using position data, protection parameters, market data, and vault risk conditions. Signs quotes for on-chain verification. |
 | Keeper | Monitors active protections and submits settlement transactions when applicable. |
+| Indexer | Synchronizes protection and settlement data from the blockchain. |
+| Cloudflare KV | Stores pricing and risk data and Keeper cursors. |
+| Cloudflare D1 | Stores Keeper logs, protection history, and settlement data. |
 | Stellar RPC | Provides blockchain data access, transaction simulation, and submission. |
 | PerpDEX Contract | Manages trading positions and their lifecycle. |
 | Position Interface | Exposes trading position data through a read-only interface. |
@@ -125,12 +141,12 @@ flowchart TB
 
 **Off-chain Integration**
 
-The partner's trading interface connects to the TOSBI API to:
+The partner's trading interface uses `@tosbi/sdk` to connect to the Worker API, read contract data through Stellar RPC, and query the Indexer API. The integration supports:
 
 - Request protection quotes.
 - Receive unsigned purchase transactions.
 - Submit signed transactions.
-- Retrieve protection status and settlement results.
+- Retrieve protection status, history, and settlement results.
 
 **On-chain Integration**
 
@@ -215,19 +231,130 @@ All financial operations in this integration use testnet assets with no real mon
 
 ### 2.3. Off-chain Components
 
-| Component | Description |
+#### Partner Trading UI
+
+The partner integrates protection features into its trading interface using the TOSBI SDK.
+
+The trading interface includes:
+
+- A Protect action on open positions.
+- Protection duration and coverage range selectors.
+- Premium, fee, maximum payout, and quote expiration countdown.
+- Transaction signing and submission.
+- A Protected badge showing expiry and maximum payout.
+- Settlement results, payout amounts, and transaction links.
+- Error messages for each rejection reason.
+
+#### Trader Wallet
+
+The trader reviews and signs the unsigned protection purchase transaction using their wallet before submitting it through the TOSBI API.
+
+The SDK and API do not store trader private keys or sign transactions on behalf of traders.
+
+#### TypeScript SDK
+
+`@tosbi/sdk` is a TypeScript package for browsers and Node.js. It handles API requests and contract encoding through the Worker API, Stellar Contract Bindings, and Indexer API.
+
+| Function | Returns | Data Source |
+|---|---|---|
+| `getQuote({ positionId, duration, amount, rangeBps })` | Signed quote, price breakdown, unsigned `buy_protection` transaction, or typed rejection. | Worker API |
+| `submit(signedXdr)` | Transaction receipt. | Worker API |
+| `getProtection(id)` | `Protection` | Protection Vault |
+| `listProtections(trader)` | `Protection[]` | Indexer API |
+| `vaultState()` | Capital, reserved, locked, and caps headroom. | Protection Vault |
+
+The SDK defines one typed error class per contract error name. Transaction signing remains the responsibility of the trader's wallet.
+
+See Section 8 for SDK configuration, data types, and usage.
+
+#### TOSBI API
+
+The API runs on Cloudflare Workers and handles:
+
+- Protection quote requests.
+- Unsigned transaction preparation.
+- Signed transaction submission.
+- Protection and vault state queries.
+- Protection history and metrics queries.
+
+The API reads contract data, simulates transactions, and submits transactions through Stellar RPC.
+
+See Section 8 for API endpoints, requests, and responses.
+
+#### Pricer
+
+The Pricer calculates protection premiums using:
+
+- Position data from the Position Interface.
+- Protection parameters selected by the trader.
+- Vault capital and exposure.
+- Volatility tables.
+- Market depth and volatility shock.
+
+The Pricer calculates the premium, fee, coverage range, and maximum payout, then signs the quote using its Ed25519 key.
+
+Quotes expire after 30 seconds.
+
+The Protection Vault verifies the quote signature, quote validity, position eligibility, and capital limits before creating a protection record.
+
+#### Keeper
+
+The Keeper runs every minute on Cloudflare Workers. It checks active protections and position status, then submits `settle` or `settle_early` transactions when applicable.
+
+Each run and settlement attempt is recorded in Cloudflare D1. Failed settlements are logged and retried in subsequent runs when applicable.
+
+The Keeper account pays transaction fees in XLM.
+
+Settlement is permissionless. Any Stellar account can call `settle` or `settle_early` if the contract conditions are met.
+
+The Protection Vault calculates payouts, releases reserved capital, and prevents duplicate payouts.
+
+#### Indexer
+
+The Indexer reads Protection Vault events through Stellar RPC and stores protection data in Cloudflare D1.
+
+| Event | Operation |
 |---|---|
-| Partner Trading UI | Provides protection purchase and status tracking within the partner's trading interface. |
-| Trader Wallet | Authorizes and signs trader transactions. |
-| TOSBI API | Provides access to protection quotes, transaction preparation, submission, and protection data. |
-| TOSBI Pricer | Calculates protection premiums and generates cryptographically signed quotes using position and vault data. |
-| TOSBI Keeper | Monitors active protections and submits settlement transactions when applicable. |
+| `Minted` | Records new protection purchases. |
+| `Settled` | Updates settlement status, settlement price, payout, and transaction details. |
 
-The TOSBI API does not sign transactions on behalf of traders. Settlement rules and payout calculations are enforced by the Protection Vault rather than the Keeper.
+The Indexer runs every minute and resumes synchronization from the saved ledger cursor.
 
-The TypeScript SDK and dedicated protection indexer are planned integration components. Their implementation and availability for partner testing remain Unverified.
+Indexed data supports protection history and the following metrics:
 
-The current Worker configuration uses a single PerpDEX contract address for position reads during quoting. The partner-specific Testnet configuration is TBD.
+- Protection purchases.
+- Unique traders.
+- Repeat traders.
+- Total premiums.
+- Total fees.
+- Total payouts.
+- Loss ratio.
+- Active reserved capital.
+
+The Protection Vault is the source of truth for protection status. Indexed data may lag behind the blockchain.
+
+Use `listProtections(trader)` to retrieve protection history and `getProtection(id)` to read the current contract state.
+
+#### Off-chain Storage
+
+| Storage | Stored Data |
+|---|---|
+| Cloudflare KV | Volatility tables, market depth, volatility shock, and Keeper cursors. |
+| Cloudflare D1 | Keeper logs, protection records, settlement data, and Indexer cursor. |
+
+Financial amounts are stored in D1 as decimal strings.
+
+Protection capital and financial state remain on-chain in the Protection Vault.
+
+#### External Services
+
+| Service | Description |
+|---|---|
+| Stellar RPC | Contract reads, transaction simulation, transaction submission, and event retrieval. |
+| Market Data Providers | Historical price and liquidity data used for pricing and risk management. |
+| Cloudflare | Worker runtime, scheduled tasks, and off-chain storage. |
+
+Market data is used for protection pricing. Settlement prices are determined by the Protection Vault using Reflector Oracle data.
 
 ### 2.4. Integration Data Flow
 
