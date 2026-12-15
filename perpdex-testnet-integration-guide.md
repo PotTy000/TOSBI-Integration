@@ -141,3 +141,27 @@ The Keeper is scheduled every minute and checks for due protections. A funded ca
 For Settled (1), display `settle_price` and `payout`. The adverse gap is start minus settlement for LONG and settlement minus start for SHORT. A nonpositive gap pays zero. Otherwise payout in raw units is `min(max_payout, floor(qty × gap / 10000000))`. The vault clears the full reservation, deducts only the payout from capital and transfers positive payouts to the trader. A repeat call fails with AlreadySettled.
 
 Match `GET /api/settled-events` rows by `protection_id` for `early`, `degraded` and `txHash`. Link the settlement transaction and retain the evidence locally. The endpoint only scans available RPC history.
+
+## 6. Integration Testing
+
+These are expected results. Run controlled cases with the mock first. Test the partner interface separately using isolated fixtures.
+
+| Case | Expected result |
+| --- | --- |
+| Read known and unknown IDs | Compare every Section 4 field with the source trade. Check leading zeros, updated marks, reduced size and atomic close and liquidation records. An unknown ID fails. |
+| Buy separately for LONG and SHORT | Use eligible positions and available capacity. Verify lower LONG and higher SHORT boundaries, signed terms, premium plus fee debit, Minted event, Active record and reservation increase by the cap. |
+| Settle each direction | Exercise a fall for LONG and a rise for SHORT. Check Section 5 arithmetic against the settlement price, trader credit and reserve release. Repeat with favorable, flat and beyond-cap prices for zero, zero and capped payouts. |
+| Invalid input or state | Uppercase hex letters in quote IDs, excess precision and excess notional give 400. A too-young position fails simulation with PositionTooNew. A changed owner or insufficient size after quoting must prevent purchase. |
+| Authorization and limits | Reject unsigned purchases, expired quotes, duplicate cover and excess wallet or pool exposure. Verify no new record or tUSDC debit. |
+| Timing and recovery | Expect NotExpired before expiry and NotClosed for early settlement of an unchanged open position. Test stale retries and degraded fallback. A second settlement cannot pay twice. |
+| Close or liquidate | Before activation expect zero. After activation but before expiry test an in-tolerance price and an outlier against the reference. Verify the Keeper transaction and early flag. |
+| Reduce after activation | At `size >= qty` expect NotClosed while open. Below `qty`, reproduce whole-cover settlement with a controlled adverse price only in isolation. |
+
+**Real-position acceptance is blocked.** Require regression evidence for each proposed rule before enabling a partner source.
+
+- A one-unit reduction in raw size must not trigger a full payout. Agree on the treatment of remaining cover first.
+- A pre-expiry close must follow the close path even if processed after expiry. A failed position read must leave expiry settlement available.
+- Validate close prices against a close-time average without a latest-price fallback. Require `t_mint < close_ts <= now`, unchanged owner, asset and direction, and an eligible source.
+- Check the starting mark against a timestamp-validated Reflector record.
+
+For each run record the network, contract IDs, build, ledger, position and protection IDs, transaction hashes, events and before/after balances. Accept a scenario only when ledger evidence matches the expected state and amount.
