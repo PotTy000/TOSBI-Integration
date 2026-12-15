@@ -148,15 +148,70 @@ The Keeper automates settlement but does not determine payout amounts or have ex
 
 ### 2.2. On-chain Components
 
-| Component | Description |
-|---|---|
-| Partner PerpDEX | Manages trading positions and their lifecycle. |
-| Position Interface | Exposes position data through the `get_position` function, either directly from the partner contract or through an adapter contract. |
-| TOSBI Protection Vault | Verifies signed quotes and position data, reserves protection capital, manages protection records, calculates settlement payouts, and executes token transfers. |
-| Reflector Oracle | Provides SEP-40 price data for oracle-based settlement. |
-| tUSDC Contract | Handles testnet token transfers for protection purchases, vault funding, and payouts. |
+#### Partner PerpDEX Contract
 
-The Protection Vault reads position data from the partner's Position Interface. The partner's trading contract is not required to invoke the Protection Vault during normal trading operations.
+The PerpDEX Contract manages LONG and SHORT positions, including opening, partial closure, full closure, and liquidation.
+
+The partner retains its existing trading logic and exposes position data compatible with the TOSBI Position Interface.
+
+The PerpDEX Contract does not need to call the Protection Vault during normal trading operations.
+
+#### Position Interface
+
+The Position Interface exposes position data through the `get_position` function, including owner, asset, direction, size, price, and status.
+
+TOSBI reads this data for:
+
+- Protection pricing.
+- Position ownership and eligibility verification.
+- Position status checks during settlement.
+
+The partner can implement the interface directly in its PerpDEX Contract or through a separate adapter contract.
+
+The contract exposing the Position Interface must be allowlisted by the Protection Vault.
+
+See Section 5 for the interface specification.
+
+#### Protection Vault
+
+The Protection Vault manages protection capital and executes protection operations on-chain.
+
+| Function | Description |
+|---|---|
+| Quote Verification | Checks quote signatures, expiration, and validity. |
+| Position Verification | Reads position data and checks protection eligibility. |
+| Capital Management | Manages vault capital and enforces risk limits. |
+| Capital Reservation | Reserves capital equal to the maximum payout (`max_payout`) of each protection. |
+| Protection Management | Stores protection records and updates their status. |
+| Settlement | Determines settlement outcomes using oracle prices and position data when required. |
+| Payout | Calculates and transfers payouts within the defined payout limit. |
+| Governance | Manages contract parameters, administrative permissions, supported assets, and PerpDEX allowlists. |
+
+The Vault enforces protection rules independently of the Pricer and Keeper. Neither service can bypass contract verification or set payout amounts directly.
+
+#### Reflector Oracle
+
+Reflector provides price data for price verification and settlement.
+
+The Protection Vault retrieves prices by asset and timestamp through the SEP-40 interface. Prices are normalized to seven decimal places for on-chain calculations.
+
+Settlement prices follow the Vault's settlement rules rather than relying solely on prices reported by the partner.
+
+Integrated assets must be supported by both Reflector and the Protection Vault.
+
+#### tUSDC Contract
+
+TOSBI uses tUSDC on Stellar Testnet through a Stellar Asset Contract (SAC).
+
+| Operation | Description |
+|---|---|
+| Capital Deposit | Transfers capital into the Protection Vault. |
+| Premium Payment | Collects protection premiums from traders. |
+| Fee Payment | Distributes fees according to the vault configuration. |
+| Protection Payout | Transfers payouts from the Vault to traders. |
+| Capital Withdrawal | Allows the vault owner to withdraw available capital subject to contract rules. |
+
+All financial operations in this integration use testnet assets with no real monetary value.
 
 ### 2.3. Off-chain Components
 
