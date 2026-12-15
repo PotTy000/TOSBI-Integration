@@ -443,3 +443,109 @@ sequenceDiagram
 - Transaction simulation does not change on-chain state.
 - Expired quotes require a new quote request.
 - A successful simulation does not guarantee purchase success. Position and vault state may change before transaction execution.
+
+#### Protection Purchase
+
+The trader purchases protection using the signed quote and unsigned transaction returned by the Protection Quote flow.
+
+**Sequence Diagram**
+
+```mermaid
+sequenceDiagram
+    actor T as Trader
+    participant UI as Partner UI
+    participant W as Trader Wallet
+    participant SDK as @tosbi/sdk
+    participant API as Worker API
+    participant RPC as Stellar RPC
+    participant V as Protection Vault
+    participant PI as Position Interface
+    participant USDC as tUSDC Contract
+
+    T->>UI: Confirm purchase
+    UI->>W: Unsigned transaction
+    W-->>UI: Signed XDR
+    UI->>SDK: submit(signedXdr)
+    SDK->>API: POST /api/submit
+    API->>RPC: Submit transaction
+    RPC->>V: buy_protection(quote, sig)
+    V->>V: Verify authorization and quote
+    V->>V: Check capital and risk limits
+    V->>PI: get_position(positionId)
+    PI-->>V: Position data
+    V->>V: Verify position
+    V->>V: Reserve capital and create protection
+    V->>USDC: Transfer premium and fee
+    V->>V: Emit Minted event
+    V-->>RPC: Protection ID
+    RPC-->>API: Transaction result
+    API-->>SDK: Receipt
+    SDK-->>UI: Receipt
+    UI-->>T: Purchase result
+```
+
+**Flow**
+
+1. The trader reviews the premium, fee, duration, and maximum payout.
+2. The partner UI sends the unsigned transaction to the trader's wallet for signing.
+3. The partner UI calls `submit(signedXdr)` through `@tosbi/sdk`.
+4. The SDK sends the signed transaction to `POST /api/submit`.
+5. The Worker API submits the transaction through Stellar RPC.
+6. The Protection Vault executes `buy_protection` and verifies the quote, capital limits, and position.
+7. The Vault reserves capital equal to `max_payout`, updates exposure and wallet reserves, and creates the protection record.
+8. The Vault transfers the premium and fee through the tUSDC Contract.
+9. The Vault emits a `Minted` event and returns the protection ID.
+10. The Worker API returns the transaction receipt through the SDK.
+
+**On-chain Verification**
+
+| Check | Description |
+|---|---|
+| Authorization | Trader authorization. |
+| Quote Signature | Pricer's Ed25519 signature. |
+| Quote Validity | Expiration, parameters, nonce, and purchase conditions. |
+| Capital and Risk Limits | Available capital and risk limits. |
+| Position | Ownership, status, and eligibility through `get_position`. |
+
+**Premium and Fee Transfers**
+
+```mermaid
+flowchart TD
+    T["Trader Wallet"]
+    V["Protection Vault"]
+    O["Vault Owner"]
+    R["Treasury"]
+
+    T -->|Premium| V
+    T -->|Owner fee share| O
+    T -->|Treasury fee share| R
+```
+
+| Payment | Recipient |
+|---|---|
+| Premium | Protection Vault |
+| Owner fee share | Vault Owner |
+| Treasury fee share | Treasury |
+
+All payments use tUSDC. Fee distribution follows the Vault configuration.
+
+**Response**
+
+| Field | Description |
+|---|---|
+| `hash` | Transaction hash. |
+| `status` | Transaction status. |
+| `ledger` | Transaction ledger, if available. |
+| `createdAt` | Ledger close timestamp, if available. |
+| `result` | Protection ID on successful purchase. |
+
+**Purchase Rules**
+
+- The trader authorizes and signs the purchase transaction.
+- The Vault verifies the quote and position at execution time.
+- Capital reservation, protection creation, and token transfers occur in the same transaction.
+- Failed transactions roll back protection purchase state changes.
+- The partner UI confirms the purchase only when the transaction status is `SUCCESS`.
+- Protection remains subject to the activation delay after purchase.
+
+See Section 6 for activation and lifecycle rules.
