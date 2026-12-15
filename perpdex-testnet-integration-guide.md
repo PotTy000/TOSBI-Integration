@@ -91,7 +91,7 @@ Both the Worker and vault must be able to read without a trader signature. Use a
 
 Use exact field names and numeric enum values. Times are Unix seconds. Scale quantities and tUSDC prices per asset unit by 10,000,000. For example, 1.25 XLM at 0.12 tUSDC gives `size = 12500000` and `mark_price = 1200000`. Use integer arithmetic.
 
-- On open, set a positive size and both close fields to `None`. Refresh the mark from the price feed on reads.
+- On open, set a positive size and both close fields to `None`. For an Open position, `mark_price` must reflect the current valid mark price.
 - On partial reduction, keep Open and report the smaller positive remaining size. Preserve the original owner, asset, direction and opening time.
 - On close or liquidation, write the terminal status and both `Some` values atomically. Keep the record readable through settlement.
 - Fail for unknown IDs. The vault maps a failed read to `PositionUnavailable` at purchase and `NotClosed` during early settlement.
