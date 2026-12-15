@@ -101,3 +101,4 @@ Giữ một checkpoint ngắn trong Section 8 hoặc review-report.md: section, 
 - Baseline sow2-implementation@8329542ff8bd2cf49f702d80b8898d7d407aa7c8. Xem [review report](review-report.md) và [D2–D4](unresolved-decisions.md).
 - D1 đã chốt theo SOW2. Khi Open và size còn dưới qty trước expiry, settle sớm toàn bộ gói. Guide áp dụng chung cho PerpDEX.
 - Đã kiểm tra API demo và RPC network ngày 15/12/2026. Tiếp theo xác minh WASM, cấu hình partner, CI và các quy tắc settlement còn mở trước khi bật real positions.
+- Independent review R1: đã duyệt phương án A; technical integration, compatibility checks, UI/API integration và controlled Testnet testing trong môi trường cô lập được bắt đầu theo baseline SOW2. Acceptance/enablement cho trader ngoài controlled tests vẫn cần settlement safeguards và deployment verification. R2–R8 còn mở; tiếp theo R2 (API schemas).

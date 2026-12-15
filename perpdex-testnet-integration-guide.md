@@ -6,7 +6,7 @@
 
 Offer protection from the open position in your trading UI. Trading stays on the PerpDEX. TOSBI reads the position, prices the cover and settles it using oracle and position data. Protection does not prevent liquidation or guarantee recovery of trading losses.
 
-Use the Mock PerpDEX to exercise the flow. You can also check your own position data against Section 4. Keep purchases against real partner positions disabled until the settlement and deployment checks in Sections 6 and 7 pass.
+PerpDEX partners can begin technical integration and compatibility testing on Stellar Testnet using the current TOSBI implementation. Use the Mock PerpDEX to test the protection flow and verify the partner Position Interface in an isolated environment. See Sections 6 and 7 for the conditions for enabling purchases on partner positions outside controlled tests.
 
 ## 2. Integration Architecture
 
@@ -137,7 +137,7 @@ The reference configuration schedules the Keeper every minute to check for due p
 - At or after expiry, `settle` uses the oracle average over the stored window ending at expiry. With no valid average, retry on OracleStale. From `t_expire + stale_max` the vault can use the last price and mark settlement degraded. Without that price it still returns OracleStale.
 - Before expiry the Keeper requests early settlement for Closed, Liquidated or Open with `size < qty`. The vault uses close time (current time if absent) or current time for reduction. If that timestamp reaches expiry, the vault uses normal settlement. An event before activation pays zero. Otherwise the vault uses the oracle price at that time or the latest price if absent. For a terminal position it accepts a close price within `close_tol_bps` of that reference. Otherwise it uses the reference. A latest-price fallback here does not set `degraded`.
 - **Partial reduction.** While the position is Open, `size >= qty` leaves protection unchanged. If `size < qty` before expiry, a successful `settle_early` settles the entire protected `qty` and ends the protection. The remaining open position loses this cover. Show this consequence before a trader reduces a protected position.
-- **Real-position restriction.** Normal expiry ignores a prior close. Early settlement lacks strict close-time bounds, identity and allowlist rechecks and a close-time average. A late `settle_early` call can still use a pre-expiry close while `settle` uses expiry prices. Together with the starting-mark limitation in Section 4, these can change the payout. Keep real positions disabled pending Section 6 verification.
+- **Settlement limitations.** Normal expiry ignores a prior close. Early settlement lacks strict close-time bounds, identity and allowlist rechecks and a close-time average. A late `settle_early` call can still use a pre-expiry close while `settle` uses expiry prices. Together with the starting-mark limitation in Section 4, these can change the payout. Follow the testing and enablement conditions in Section 6.
 
 For Settled (1), display `settle_price` and `payout`. The adverse gap is start minus settlement for LONG and settlement minus start for SHORT. A nonpositive gap pays zero. Otherwise payout in raw units is `min(max_payout, floor(qty × gap / 10000000))`. The vault clears the full reservation, deducts only the payout from capital and transfers positive payouts to the trader. A repeat call fails with AlreadySettled.
 
@@ -158,7 +158,11 @@ The table lists expected results for the reference implementation. Run controlle
 | Close or liquidate | Before activation expect zero. After activation but before expiry test an in-tolerance price and an outlier against the reference. Verify the Keeper transaction and early flag. |
 | Reduce after activation | At `size >= qty` expect NotClosed while open. Below `qty`, expect early settlement of the entire protected quantity in an isolated fixture. Verify that status becomes Settled and the remaining open position has no active cover from that protection. |
 
-**Real-position acceptance is blocked.** Require regression evidence for each proposed rule before enabling a partner source.
+### Integration acceptance
+
+Technical integration, interface compatibility checks, UI and API integration, and controlled tests using isolated fixtures can proceed with the current implementation. Configure and verify the intended Testnet environment before running transactions. Keep purchases on partner positions outside controlled tests disabled until the settlement safeguards below are verified. Technical integration does not require completion of the entire SOW3 scope.
+
+Before enabling purchases for partner traders, require regression evidence for the following settlement safeguards:
 
 - A pre-expiry close must follow the close path even if processed after expiry. A failed position read must leave expiry settlement available.
 - Validate close prices against a close-time average without a latest-price fallback. Require `t_mint < close_ts <= now`, unchanged owner, asset and direction, and an eligible source.
@@ -194,6 +198,6 @@ The demo’s `/api/vol-tables` returned the same duration buckets for XLM, BTC a
 
 Read fresh `config.params` and `/api/vol-tables` before testing. The settlement window spans 300–1800 seconds in the reference source.
 
-Before partner testing, obtain the partner Worker URL and contract ID. Compare Section 5 state with direct vault reads and verify the deployed WASM hash against the reviewed build. Confirm the Section 6 regression results and a working Keeper before enabling purchases.
+Before running partner integration transactions, obtain the partner Worker URL and Position Interface contract ID. Compare Section 5 state with direct vault reads and verify the deployed WASM hash against the reviewed build. Confirm the Keeper is working for settlement tests. Before enabling purchases outside controlled tests, verify the settlement safeguards and acceptance conditions in Section 6.
 
 Source references at the reviewed revision (repository access may be required) include the [Position Interface](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/contracts/protection/src/position.rs), [mock contract](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/contracts/mock-perpdex/src/lib.rs), [vault](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/contracts/protection/src/lib.rs), [Worker routes](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/pricer/src/worker.ts) and [E2E scenarios](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/pricer/scripts/e2e.ts).
