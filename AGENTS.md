@@ -98,5 +98,6 @@ Giữ một checkpoint ngắn trong Section 8 hoặc review-report.md: section, 
 
 - Cấu trúc 7 section và hướng viết mới: người dùng đã đồng ý lưu làm quy tắc biên soạn.
 - Đã viết và self-review 7/7 section, Final Cross-section Review và Final Editorial Review. Bản tiếng Anh chờ người dùng duyệt.
-- Baseline sow2-implementation@8329542ff8bd2cf49f702d80b8898d7d407aa7c8. Xem [review report](review-report.md) và [D1–D4](unresolved-decisions.md).
-- Tiếp theo: chốt #38 và partner, xác minh runtime, CI và evidence trước khi bật real positions. Chưa xác nhận partner-ready.
+- Baseline sow2-implementation@8329542ff8bd2cf49f702d80b8898d7d407aa7c8. Xem [review report](review-report.md) và [D2–D4](unresolved-decisions.md).
+- D1 đã chốt theo SOW2. Khi Open và size còn dưới qty trước expiry, settle sớm toàn bộ gói. Guide áp dụng chung cho PerpDEX.
+- Đã kiểm tra API demo và RPC network ngày 15/12/2026. Tiếp theo xác minh WASM, cấu hình partner, CI và các quy tắc settlement còn mở trước khi bật real positions.

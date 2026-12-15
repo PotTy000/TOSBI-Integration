@@ -31,7 +31,7 @@ flowchart TD
 
 ## 3. Integration Requirements
 
-Before connecting the trading UI, agree on a Testnet environment and record the following checks.
+This guide applies to any compatible PerpDEX. Before connecting a partner trading UI, agree on an isolated Testnet environment and record the following checks with that partner.
 
 | Owner | Ready when |
 | --- | --- |
@@ -136,7 +136,8 @@ The reference configuration schedules the Keeper every minute to check for due p
 
 - At or after expiry, `settle` uses the oracle average over the stored window ending at expiry. With no valid average, retry on OracleStale. From `t_expire + stale_max` the vault can use the last price and mark settlement degraded. Without that price it still returns OracleStale.
 - Before expiry the Keeper requests early settlement for Closed, Liquidated or Open with `size < qty`. The vault uses close time (current time if absent) or current time for reduction. If that timestamp reaches expiry, the vault uses normal settlement. An event before activation pays zero. Otherwise the vault uses the oracle price at that time or the latest price if absent. For a terminal position it accepts a close price within `close_tol_bps` of that reference. Otherwise it uses the reference. A latest-price fallback here does not set `degraded`.
-- **Real-position restriction.** A reduction below covered quantity can settle the entire protection. Normal expiry ignores a prior close. Early settlement lacks strict close-time bounds, identity and allowlist rechecks and a close-time average. A late `settle_early` call can still use a pre-expiry close while `settle` uses expiry prices. Together with the starting-mark limitation in Section 4, these can change the payout. Keep real positions disabled pending Section 6 verification.
+- **Partial reduction.** While the position is Open, `size >= qty` leaves protection unchanged. If `size < qty` before expiry, a successful `settle_early` settles the entire protected `qty` and ends the protection. The remaining open position loses this cover. Show this consequence before a trader reduces a protected position.
+- **Real-position restriction.** Normal expiry ignores a prior close. Early settlement lacks strict close-time bounds, identity and allowlist rechecks and a close-time average. A late `settle_early` call can still use a pre-expiry close while `settle` uses expiry prices. Together with the starting-mark limitation in Section 4, these can change the payout. Keep real positions disabled pending Section 6 verification.
 
 For Settled (1), display `settle_price` and `payout`. The adverse gap is start minus settlement for LONG and settlement minus start for SHORT. A nonpositive gap pays zero. Otherwise payout in raw units is `min(max_payout, floor(qty × gap / 10000000))`. The vault clears the full reservation, deducts only the payout from capital and transfers positive payouts to the trader. A repeat call fails with AlreadySettled.
 
@@ -155,11 +156,10 @@ The table lists expected results for the reference implementation. Run controlle
 | Authorization and limits | Reject unsigned purchases, expired quotes, duplicate cover and excess wallet or pool exposure. Verify no new record or tUSDC debit. |
 | Timing and recovery | Expect NotExpired before expiry and NotClosed for early settlement of an unchanged open position. Test stale retries and degraded fallback. A second settlement cannot pay twice. |
 | Close or liquidate | Before activation expect zero. After activation but before expiry test an in-tolerance price and an outlier against the reference. Verify the Keeper transaction and early flag. |
-| Reduce after activation | At `size >= qty` expect NotClosed while open. Below `qty`, reproduce whole-cover settlement with a controlled adverse price only in isolation. |
+| Reduce after activation | At `size >= qty` expect NotClosed while open. Below `qty`, expect early settlement of the entire protected quantity in an isolated fixture. Verify that status becomes Settled and the remaining open position has no active cover from that protection. |
 
 **Real-position acceptance is blocked.** Require regression evidence for each proposed rule before enabling a partner source.
 
-- A one-unit reduction in raw size must not trigger a full payout. Agree on the treatment of remaining cover first.
 - A pre-expiry close must follow the close path even if processed after expiry. A failed position read must leave expiry settlement available.
 - Validate close prices against a close-time average without a latest-price fallback. Require `t_mint < close_ts <= now`, unchanged owner, asset and direction, and an eligible source.
 - Require the starting mark to fall within the agreed `mark_tol_bps` of a timestamp-validated Reflector record. Confirm freshness and rounding rules with TOSBI.
@@ -168,7 +168,7 @@ For expiry runs, measure settlement time from expiry. Use five minutes as a perf
 
 ## 7. Testnet Configuration & References
 
-These are repository references. Confirm them with TOSBI before signing. The demo configuration points to the mock. Live endpoints, deployment versions and parameter values remain unverified.
+The demo Worker returned the network, mock position source, vault, oracle and tUSDC details below on 15 December 2026. The RPC network response matched the passphrase. Confirm the intended environment before signing. The observation does not establish which WASM build is deployed.
 
 | Setting | Reference value |
 | --- | --- |
@@ -181,7 +181,18 @@ These are repository references. Confirm them with TOSBI before signing. The dem
 | Test token | `tUSDC:GDOVFRRYEBASHQ5CU6WL37NJXV7TE2LREGQLN7RMEIIA2R3K7DUAZJNB` |
 | Token contract | `CAQ22CN647LQH7HV334WLJBCEJO43C5UJJ3ZBK3UY5WC3EJ3K33Y5F7W` |
 
-The Worker tracks XLM, BTC and ETH exposure. Confirm enabled symbols and available durations separately. Read `config.params` for `a_min`, `a_max`, wallet and exposure caps, `min_position_age`, `activation_delay`, `mark_tol_bps`, `close_tol_bps` and `stale_max`. The settlement window spans 300–1800 seconds in the source.
+The demo’s `/api/vol-tables` returned the same duration buckets for XLM, BTC and ETH. The available durations were 900, 3600, 14400, 43200, 86400, 259200 and 604800 seconds. Confirm vault asset eligibility separately.
+
+| Demo parameter observed on 15 December 2026 | Value |
+| --- | --- |
+| Quote amount `a_min` / `a_max` | 20 / 50,000 tUSDC |
+| `wallet_cap_bps` / `wallet_cap_max` | 200 bps / 25,000 tUSDC |
+| `util_cap_bps`, `side_cap_bps`, `asset_cap_bps` | 10,000 bps each |
+| `min_position_age` / `activation_delay` | 60 / 300 seconds |
+| `mark_tol_bps` / `close_tol_bps` | 50 / 150 bps |
+| `stale_max` | 7200 seconds |
+
+Read fresh `config.params` and `/api/vol-tables` before testing. The settlement window spans 300–1800 seconds in the reference source.
 
 Before partner testing, obtain the partner Worker URL and contract ID. Compare Section 5 state with direct vault reads and verify the deployed WASM hash against the reviewed build. Confirm the Section 6 regression results and a working Keeper before enabling purchases.
 
