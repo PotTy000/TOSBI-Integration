@@ -6,12 +6,13 @@
 
 - Nguồn: 10 ảnh chụp GitHub Issues do người dùng cung cấp ngày 2026-12-15: `IMG_0218.png` (Issue #37), `IMG_0219.png` và `IMG_0220.png` (Issue #38), `IMG_0221.png` (Issue #22), `IMG_0222.png` (Issue #23), `IMG_0224.png` (Issue #24), `IMG_0226.png` (Issue #32), `IMG_0227.png` (Issue #25), `IMG_0228.png` (Issue #26), `IMG_0229.png` (Issue #21).
 - Bổ sung 8 ảnh do người dùng cung cấp ngày 2026-12-15: `IMG_0231.png`–`IMG_0232.png` (#22), `IMG_0233.png`–`IMG_0234.png` (#23), `IMG_0235.png`–`IMG_0236.png` (#24), `IMG_0237.png`–`IMG_0238.png` (#25). Các ảnh mới hiển thị đầy đủ Description và Guideline của bốn issue này, đồng thời xác nhận ghi chú Draft.
-- Cả chín issue hiển thị trạng thái Backlog trong ảnh. Issue #22, #23, #24, #25, #32 và #38 có ghi chú Draft: được viết trước khi tài liệu SOW3 được chốt; cần xác nhận scope trước khi bắt đầu.
+- Bổ sung 8 ảnh do người dùng cung cấp ngày 2026-12-15: `IMG_0239.png`–`IMG_0240.png` (#26), `IMG_0241.png`–`IMG_0242.png` (#31), `IMG_0243.png`–`IMG_0244.png` (#32), `IMG_0245.png`–`IMG_0246.png` (#37). Các ảnh này hiển thị Description và Guideline của bốn issue; #37 hiển thị toàn bộ checklist.
+- Cả mười issue hiển thị trạng thái Backlog trong ảnh. Issue #22, #23, #24, #25, #26, #31, #32, #37 và #38 có ghi chú Draft trước khi tài liệu SOW3 được chốt. #37 chỉ hiển thị câu đầu của ghi chú; các issue #22–#26, #31 và #32 yêu cầu xác nhận scope trước khi bắt đầu.
 - Chưa xác minh trực tiếp URL/repository chứa issue gốc, comments, lịch sử thay đổi hoặc trạng thái hiện tại qua GitHub.
 - Khi làm việc với PerpDEX Integration, đọc file này cùng [AGENTS.md](AGENTS.md), [perpdex-integration-plan.md](perpdex-integration-plan.md), [perpdex-testnet-integration-guide.md](perpdex-testnet-integration-guide.md), TDD, SOW chính thức và live source code.
 - Nội dung dưới đây ghi lại requirements từ ảnh; không phải bằng chứng đã merge, test, deploy hoặc freeze interface. Nếu issue gốc thay đổi hoặc nguồn mâu thuẫn, xác minh lại và hỏi người dùng.
 
-## 2. Issue #37 — Plan: partner PerpDEX technical integration
+## 2. Issue #37 — Plan: partner PerpDEX technical integration, review and own
 
 ### Description
 
@@ -26,6 +27,9 @@ Review, complete và chịu trách nhiệm về technical plan tích hợp một
 
 ### References và dependencies
 
+- Nguồn: `IMG_0218.png`; bổ sung `IMG_0245.png` và `IMG_0246.png`.
+- Status: Backlog (theo ảnh); labels: `decision`, `draft`; milestone: Sprint 3 (SOW 3).
+- Draft: written before the SOW 3 document is final.
 - Plan gốc: `docs/perpdex-integration-plan.md`. Bản tham chiếu trong repository này: [perpdex-integration-plan.md](perpdex-integration-plan.md).
 - Owners to confirm: `marcgessies`, `kent872` (chat handles); bổ sung GitHub logins vào plan khi họ gia nhập organization.
 - Issue #22 — Decision: launch partner and how it exposes positions (D-7): lựa chọn partner và integration option.
@@ -161,9 +165,10 @@ Phần này ghi lại phạm vi làm việc đã được người dùng cung c�
 | #23 | Pre-mainnet hardening review và tagged release | Description và Guideline đối chiếu thêm `IMG_0233.png`–`IMG_0234.png`; Backlog/Draft theo ảnh; upgrade rule chỉ có tham chiếu trong #38, chưa thấy trong ảnh #23 |
 | #24 | Partner conformance test suite for `get_position` | Description và Guideline đối chiếu thêm `IMG_0235.png`–`IMG_0236.png`; Backlog/Draft theo ảnh; chưa xác minh live hoặc implementation |
 | #25 | TypeScript SDK | Description và Guideline đối chiếu thêm `IMG_0237.png`–`IMG_0238.png`; Backlog/Draft theo ảnh; chưa xác minh live hoặc implementation |
-| #26 | Indexer: protections and settlements in D1, and the metrics API | Description và Guideline từ `IMG_0228.png`; chưa xác minh implementation |
-| #32 | Protection inside partner trading interface | Description và phần Guideline nhìn thấy trong `IMG_0226.png`; chưa xác minh live hoặc phần bị khuất |
-| #37 | Partner PerpDEX technical integration plan | Nội dung trong ảnh đã ghi lại; chưa kiểm tra live issue |
+| #26 | Indexer: protections and settlements in D1, and the metrics API | Description và Guideline đối chiếu thêm `IMG_0239.png`–`IMG_0240.png`; Backlog/Draft theo ảnh; chưa xác minh live hoặc implementation |
+| #31 | Keeper: mainnet operations, alerts and runbooks | Description và Guideline từ `IMG_0241.png`–`IMG_0242.png`; Backlog/Draft theo ảnh; chưa xác minh live hoặc implementation |
+| #32 | Protection inside partner trading interface | Description và Guideline đối chiếu thêm `IMG_0243.png`–`IMG_0244.png`; Backlog/Draft theo ảnh; chưa xác minh live hoặc implementation |
+| #37 | Partner PerpDEX technical integration plan | Description và checklist đối chiếu thêm `IMG_0245.png`–`IMG_0246.png`; Backlog/Draft theo ảnh; chưa kiểm tra live issue hoặc sign-off |
 | #38 | Settlement rules for real partner positions | Nội dung trong ảnh đã ghi lại; chưa kiểm tra live issue |
 
 Không sử dụng tên issue tham chiếu để tự đặt ra requirements chưa được cung cấp.
@@ -236,13 +241,14 @@ Cung cấp test suite cho partner chạy với contract hoặc adapter của h�
 
 Tích hợp quote, buy và status flow trực tiếp vào trading interface của partner thông qua SDK, trước tiên trên partner Testnet, sau đó trên Mainnet.
 
-- Nguồn: `IMG_0226.png`.
-- Status: Backlog (theo ảnh); Draft trước khi tài liệu SOW3 được chốt, cần xác nhận scope trước khi bắt đầu.
+- Nguồn: `IMG_0226.png`; bổ sung `IMG_0243.png` và `IMG_0244.png`.
+- Status: Backlog (theo ảnh); labels: `draft`, `frontend`; milestone: Sprint 3 (SOW 3).
+- Draft: written before the SOW 3 document is final. Confirm the scope against it before starting.
 - Week: 2 to 3 of Sprint 3.
 - Depends on: Issue #22 (D-7), Issue #24 (conformance suite), Issue #25 (TypeScript client for quotes, purchases and protections).
 - TDD references: `sow3-mainnet.md#typescript-sdk-25`, `architecture.md#protection-lifecycle`.
 
-### Guideline (phần nhìn thấy trong ảnh)
+### Guideline
 
 - Có Protect action trên open position: chọn duration và depth → `getQuote` → hiển thị premium, fee, payout cap và countdown 30 giây → trader ký `buy_protection` bằng wallet.
 - Có Protected badge trên covered position với expiry, payout cap; sau settlement hiển thị payout và transaction link.
@@ -251,8 +257,8 @@ Tích hợp quote, buy và status flow trực tiếp vào trading interface củ
 
 ### Lưu ý xác minh
 
-- Ảnh chỉ cung cấp phần Guideline nhìn thấy; không suy diễn nội dung phía dưới hoặc Definition of Done.
-- SDK là dependency theo #32. Requirements của #25 đã được ghi lại từ `IMG_0227.png` tại Mục 12; không coi SDK đã được triển khai.
+- Hai ảnh mới hiển thị đủ bốn mục Guideline; không hiển thị Definition of Done riêng hoặc bằng chứng tích hợp đã hoàn thành.
+- SDK là dependency theo #32. Requirements của #25 đã được ghi lại và đối chiếu tại Mục 12; không coi SDK đã được triển khai.
 
 ## 10. Lưu ý khi áp dụng Issue #23, #24, #32 vào Testnet Integration Guide
 
@@ -326,8 +332,9 @@ Cung cấp TypeScript SDK nhỏ cho partner để lấy quote, thực hiện pro
 
 Theo Description, Stellar RPC chỉ giữ events khoảng 7 ngày nên cần kho dữ liệu riêng. Index `Minted` và `Settled` events vào Cloudflare D1 để cung cấp trader protection history và adoption metrics của SOW3: purchases, unique và repeat traders, premiums, payouts, loss ratio.
 
-- Nguồn: `IMG_0228.png`.
-- Status: Backlog (theo ảnh).
+- Nguồn: `IMG_0228.png`; bổ sung `IMG_0239.png` và `IMG_0240.png`.
+- Status: Backlog (theo ảnh); labels: `api`, `database`, `draft`; milestone: Sprint 3 (SOW 3).
+- Draft: written before the SOW 3 document is final. Confirm the scope against it before starting.
 - Week: 1 to 2 of Sprint 3.
 - Depends on: none (theo ảnh).
 - TDD references: `sow3-mainnet.md#indexer-tables-d1-26`, `sow3-mainnet.md#metrics-api-26`, `database.md`.
@@ -355,3 +362,29 @@ Theo Description, Stellar RPC chỉ giữ events khoảng 7 ngày nên cần kho
 - Theo xác nhận của người dùng ngày 2026-12-15, các issue #1–20 được đối chiếu qua source code, tests và TDD; #7 đang triển khai, #18 không tồn tại.
 - Giữ phạm vi Section 5 gồm Position Interface, Worker API và Protection Vault Interface. SDK chỉ bổ sung khi implementation được xác nhận.
 - Không coi trạng thái Backlog trong ảnh là trạng thái live đã được xác minh; không coi requirements của #21, #25, #26 là bằng chứng merge, test hoặc deployment.
+
+## 15. Issue #31 — Keeper: mainnet operations, alerts and runbooks
+
+### Description
+
+Trên Mainnet, nếu Keeper ngừng hoạt động thì trader phải chờ payout. Cần cấp vốn cho fee account, giám sát Keeper và bảo đảm mọi thành viên trong team có thể thực hiện settlement thủ công.
+
+- Nguồn: `IMG_0241.png` và `IMG_0242.png`.
+- Status: Backlog (theo ảnh); labels: `draft`, `keeper`, `ops`; milestone: Sprint 3 (SOW 3).
+- Draft: written before the SOW 3 document is final. Confirm the scope against it before starting.
+- Week: 2 of Sprint 3.
+- Depends on: các issues Sprint 2 từ #3 (Keeper: record every settlement attempt and every run) đến #5 (API: wire the keeper log into the worker and add `/api/keeper/runs` and `/api/keeper/calls`) — run log. Ảnh hiển thị biểu tượng đã đóng cho #3 và #5; chưa xác minh live hoặc nội dung đầy đủ của các dependency.
+- TDD references: `keeper.md`, `sow3-mainnet.md#mainnet-readiness-plan-sow-section-8`.
+
+### Guideline
+
+- Cấp XLM cho Keeper fee account; cảnh báo khi balance thấp hơn một threshold. Dùng cron check để log warning; kết nối Cloudflare notifications hoặc email.
+- Cảnh báo khi một run ghi nhận failures trong hơn N phút liên tiếp, hoặc không có run row mới trong 5 phút. Issue không xác định N hoặc ngưỡng XLM cụ thể.
+- Tạo script `pricer/scripts/settle-due.ts <rpc> <vault>`: settle mọi active protection đã expiry hoặc có position đã đóng, từ bất kỳ funded key nào, để sử dụng khi Worker ngừng hoạt động.
+- Viết runbooks tại `tosbi/docs/runbooks.md`: oracle outage (ý nghĩa `OracleStale` và degraded, khi nào cần pause), pausing sales, key rotation và các payout còn phải trả sau outage.
+
+### Lưu ý xác minh
+
+- Đây là requirements vận hành Mainnet trong issue Draft, không phải bằng chứng alert, script hoặc runbooks đã được triển khai hay kiểm thử.
+- Ảnh không hiển thị Definition of Done riêng.
+- Không mặc định các yêu cầu vận hành Mainnet là nghĩa vụ của partner trên Testnet; cần xác nhận phạm vi trước khi đưa vào Integration Guide.
