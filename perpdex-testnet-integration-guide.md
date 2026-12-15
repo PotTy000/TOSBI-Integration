@@ -233,7 +233,12 @@ The TOSBI Worker accesses smart contracts through Stellar RPC, which is not show
 
 ### 3.2. PerpDEX Responsibilities
 
-- Trách nhiệm của PerpDEX về position data và trading interface.
+- Implement and maintain the Position Interface using the agreed integration approach.
+- Provide accurate position data and keep it up to date when positions are opened, reduced, closed, or liquidated.
+- Integrate the Worker API into the trading interface for protection quotes, purchases, status tracking, and settlement results.
+- Connect trader wallets for transaction authorization and signing.
+- Deploy the required contracts on Stellar Testnet and provide TOSBI with the connection details.
+- Test and fix integration issues on the PerpDEX side.
 
 ### 3.3. Shared Responsibilities
 
