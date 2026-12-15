@@ -21,7 +21,7 @@
 | Testnet deployment và test evidence | Xác minh cấu hình, địa chỉ, API, behavior runtime và kết quả integration; không suy ra deployment từ code. |
 | Xác nhận của người dùng | Chốt phạm vi, quyết định còn mở, xử lý mâu thuẫn và phê duyệt nội dung. |
 
-Mỗi session đọc lại file này, issue reference, phần tài liệu đã được phê duyệt có liên quan, live code và TDD tương ứng. Không cần nạp toàn bộ tài liệu kỹ thuật hoặc chat cũ; chỉ đọc phần cần cho section hiện tại. Khi nguồn mâu thuẫn, ghi rõ khác biệt và hỏi xác nhận trước khi đưa thông tin chưa thống nhất vào guide.
+Mỗi session đọc lại file này, issue reference, phần tài liệu đã được phê duyệt có liên quan, live code và TDD tương ứng. Không cần nạp toàn bộ tài liệu kỹ thuật hoặc chat cũ; chỉ đọc phần cần cho section hiện tại. Khi nguồn mâu thuẫn, đối chiếu và xử lý nếu đủ căn cứ; nếu không thể xác minh hoặc cần quyết định nghiệp vụ, ghi lại vấn đề và không đưa giả định thành fact. Trong chế độ thủ công, hỏi người dùng; trong chế độ Work, tiếp tục phần không bị ảnh hưởng và bàn giao unresolved decisions.
 
 ## 3. Table of Contents — cấu trúc chuẩn
 
@@ -58,22 +58,40 @@ Không tự thêm, đổi tên, sắp xếp lại hoặc mở rộng section n�
 - #38 liên quan trực tiếp tới safety của real positions: phân biệt behavior SOW2 đang có với settlement rules dự kiến. Không tự chốt partial reduction policy; không coi các rule mới đã được triển khai. Nếu có security gap hoặc prerequisite chưa giải quyết, nêu rõ điều kiện trước khi khuyến nghị bật/use case bị ảnh hưởng. Không biến guide thành internal bug-fix plan và cũng không giấu limitation ảnh hưởng đến partner.
 - Nếu chưa có partner-specific information, không tự suy diễn partner, phương án tích hợp đã chọn, capital provider, API deployment hoặc technical contact.
 
-## 6. Workflow cho mỗi session (một section)
+## 6. Workflow và quyền hạn
 
-1. Đọc lại AGENTS.md và trạng thái/handoff ở cuối file hoặc progress record đã được thống nhất. Kiểm tra branch docs hiện tại và source baseline. Đọc section đã duyệt có liên quan để tránh lặp và mâu thuẫn.
-2. Chỉ thu thập technical context cần cho section đang làm: live repo tại commit phù hợp, TDD relevant files, issues liên quan và tests. Báo rõ nguồn nào chưa đọc được.
-3. Xác định mục tiêu section, nội dung cần có và nội dung thuộc section khác; trình bày đề xuất nhỏ, nêu blockers/decisions cần user xác nhận.
-4. Viết một section tiếng Việt theo yêu cầu, không tự chuyển sang section khác hoặc mở rộng toàn bộ guide. Review cùng người dùng.
-5. Chỉ sau khi được người dùng phê duyệt và cho phép cập nhật repo, lưu nội dung vào guide mới `perpdex-testnet-integration-guide.md` trên branch docs. Không ghi đè phần đã phê duyệt. Nếu file chưa có, tạo khi section đầu tiên được yêu cầu lưu; nếu đã có, đọc và cập nhật đúng section.
-6. Khi được phép commit, cập nhật trạng thái/handoff cùng nội dung đã duyệt (nếu cần, dùng chung commit). Verify nội dung và commit. Không tuyên bố hoàn tất trước khi có bằng chứng.
+### 6.1. Chế độ thủ công (mặc định)
 
-Handoff phải ngắn, đủ để session mới tiếp tục mà không cần lịch sử chat: section vừa xử lý và trạng thái (chưa bắt đầu/draft/đã duyệt/đã lưu), file hoặc section đã lưu, source commit SHA và paths liên quan, quyết định đã chốt, câu hỏi/limitation còn mở, section tiếp theo. Không ghi secrets. Không đưa handoff nội bộ vào partner-facing guide. Giữ một bản trạng thái hiện hành, không tích lũy log dài dòng.
+1. Đọc lại AGENTS.md, issue reference, trạng thái/handoff và phần đã duyệt liên quan. Kiểm tra branch và source baseline.
+2. Thu thập technical context cần cho section: live repo, TDD, issues, tests; báo nguồn không truy cập được.
+3. Xác định phạm vi, blockers và quyết định cần xác nhận; viết một section tiếng Việt theo yêu cầu.
+4. Review với người dùng; chỉ lưu hoặc chuyển sang section khác khi được phép. Không tự sửa phần đã duyệt.
+5. Verify commit và cập nhật handoff khi được phép.
 
-Nếu session mới chỉ yêu cầu viết một section, không tự động sửa các section khác. Không chỉnh sửa source repository, infrastructure, branch main của repo tài liệu hoặc bất kỳ file nào ngoài phạm vi được phép.
+### 6.2. Chế độ tự động (ChatGPT Work)
+
+Khi người dùng giao nhiệm vụ thực thi [WORK_TASK.md](WORK_TASK.md), Work được phép viết cả bảy section, tự review, sửa, kiểm chứng và commit bản nháp đã review trên branch docs mà không phải chờ phê duyệt từng section. Đây là ngoại lệ có phạm vi rõ ràng đối với workflow thủ công, không phải quyền sửa source code hay chốt business rules.
+
+- Tuân thủ tất cả quy tắc nguồn, phạm vi, ngôn ngữ và cấu trúc ở trên. WORK_TASK.md quy định chi tiết vòng review và quality gates.
+- Sau mỗi section: draft → review → sửa → đối chiếu lại → review lần nữa → lưu checkpoint đã kiểm chứng. Không chuyển tiếp nếu còn lỗi có thể giải quyết bằng nguồn.
+- Được sửa section đã viết bởi chính Work khi phát hiện conflict với section khác. Nếu liên quan nội dung đã được người dùng phê duyệt từ trước, không tự thay đổi quyết định của người dùng.
+- Tự giải quyết lỗi trình bày, thiếu rõ ràng, duplication và technical conflict khi có đủ evidence; ghi căn cứ vào review-report.md. Không tự quyết định các unresolved business/security policies hoặc biến dữ liệu chưa xác minh thành facts.
+- Blocker không thể giải quyết phải được cô lập: ghi unresolved-decisions.md, nêu ảnh hưởng và giới hạn ngay tại phần guide liên quan nếu partner cần biết; tiếp tục phần độc lập. Không đánh dấu pass giả hoặc bỏ qua blocker để hoàn thành.
+- Sau cả bảy section, phải review xuyên section, sửa và re-review toàn bộ guide trước khi bàn giao. Người dùng chỉ cần review bản cuối; không tự đánh dấu bản nháp là đã được người dùng phê duyệt hoặc partner-ready khi còn blocker.
+- Tiếng Việt là bản review cuối cùng của Work; chỉ dịch sang tiếng Anh khi người dùng phê duyệt và yêu cầu.
+- Phạm vi file được ghi trong Work: guide mới, review-report.md, unresolved-decisions.md (khi có) và cập nhật trạng thái Section 8 của AGENTS.md. Không chỉnh nội dung quy tắc, issue reference, WORK_TASK.md, source repository, infrastructure, branch khác, hoặc merge/push sang main.
+- Repo tài liệu là public: không commit secrets, private keys, credentials, dữ liệu partner chưa được phép công bố hoặc toàn bộ bản sao tài liệu nội bộ. Quyền đọc nguồn không đồng nghĩa quyền công bố nguồn.
+
+### 6.3. Handoff và lưu trạng thái
+
+Giữ một checkpoint ngắn trong Section 8 hoặc review-report.md: section, trạng thái (chưa bắt đầu / draft / đã self-review / blocked / đã lưu / user-approved), source SHA, paths và evidence, quyết định đã chốt, limitation và section tiếp theo. Không tích lũy lịch sử chat; không đưa handoff nội bộ vào guide. Phân biệt self-review PASS với user approval. Khi commit, kiểm tra HEAD và verify nội dung sau ghi; không ghi đè concurrent changes hoặc force-push.
 
 ## 7. Definition of Done
 
-Một section được coi là hoàn thành khi đúng mục tiêu trong Table of Contents, đủ technical context cho partner, không lặp hoặc đi sâu nội bộ không cần thiết, facts có nguồn và các điểm chưa xác minh được đánh dấu đúng, không mâu thuẫn với section đã duyệt, và đã được người dùng phê duyệt. Chỉ ghi trạng thái đã lưu khi xác minh được commit. Toàn bộ guide chỉ hoàn thành khi đủ bảy section, cấu hình/limitations và acceptance criteria phù hợp với phạm vi đã thống nhất.
+- Section: đúng mục tiêu trong Table of Contents, đủ technical context cho partner, không lặp hoặc đi sâu nội bộ không cần thiết, technical facts có nguồn, limitations được nêu rõ, nhất quán với các section liên quan. Chế độ Work phải qua quality gate và re-review sau khi sửa.
+- Guide: đủ bảy section, có integration prerequisites, interface contracts, flow, error handling, expected test results, cấu hình và references phù hợp baseline; final cross-section review đã thực hiện và findings có evidence.
+- Nếu còn blocker quan trọng, vẫn bàn giao bản draft tốt nhất có thể nhưng đánh dấu phạm vi chưa sẵn sàng, không gọi là đã hoàn tất integration hoặc đã pass toàn bộ quality gates.
+- Chỉ ghi trạng thái đã lưu khi verify được commit. Chỉ ghi trạng thái user-approved khi người dùng thực sự phê duyệt.
 
 ## 8. Trạng thái và handoff hiện tại
 
@@ -81,4 +99,5 @@ Một section được coi là hoàn thành khi đúng mục tiêu trong Table o
 - Tất cả section 1–7: chưa bắt đầu viết guide mới.
 - Source baseline: `sow2-implementation@8329542ff8bd2cf49f702d80b8898d7d407aa7c8`.
 - Issue reference: 10 issues đã lưu; #38 partial reduction policy chưa được xác nhận. Chưa xác minh CI/runtime hoặc deployment khớp baseline.
-- Việc tiếp theo: Section 1 — Introduction. Đọc nguồn liên quan rồi viết nháp riêng trong session mới theo yêu cầu người dùng.
+- Workflow tự động đã được người dùng đồng ý chuẩn bị: đọc WORK_TASK.md khi được giao thực thi trong Work. Chưa chạy Work, chưa tạo guide hoặc review report.
+- Việc tiếp theo: giao WORK_TASK.md cho Work; bắt đầu preflight và Section 1 — Introduction.
