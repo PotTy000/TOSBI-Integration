@@ -273,7 +273,7 @@ Before enabling purchases for partner traders, require regression evidence for t
 - Validate close prices against a close-time average without a latest-price fallback. Require `t_mint < close_ts <= now`, unchanged owner, asset and direction, and an eligible source.
 - Require the starting mark to fall within the agreed `mark_tol_bps` of a timestamp-validated Reflector record. Confirm freshness and rounding rules with TOSBI.
 
-For expiry runs, measure settlement time from expiry. Use five minutes as a performance target. Oracle delays can extend the wait. For each run, record the network, contract IDs, build, ledger, position and protection IDs, transaction hashes, events and before/after balances. Accept a scenario only when ledger evidence matches the expected state and amount.
+For expiry runs, measure settlement time from expiry. Use five minutes as a performance target. Oracle delays and the Keeper processing limits in Section 7 can extend the wait. For each run, record the network, contract IDs, build, ledger, position and protection IDs, transaction hashes, events and before/after balances. Accept a scenario only when ledger evidence matches the expected state and amount.
 
 ## 7. Testnet Configuration & References
 
@@ -302,6 +302,8 @@ The demo’s `/api/vol-tables` returned the same duration buckets for XLM, BTC a
 | `stale_max` | 7200 seconds |
 
 Read fresh `config.params` and `/api/vol-tables` before testing. The settlement window spans 300–1800 seconds in the reference source.
+
+The reference Keeper configuration scans up to 10 protection records and attempts at most one settlement per scheduled run. Settlement may take longer when many protections become eligible at the same time.
 
 Before running partner integration transactions, obtain the partner Worker URL and Position Interface contract ID. Compare Section 5 state with direct vault reads and verify the deployed WASM hash against the reviewed build. Confirm the Keeper is working for settlement tests. Before enabling purchases outside controlled tests, verify the settlement safeguards and acceptance conditions in Section 6.
 
