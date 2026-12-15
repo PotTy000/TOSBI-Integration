@@ -4,8 +4,8 @@
 
 ## 1. Nguồn và cách sử dụng
 
-- Nguồn: 4 ảnh chụp GitHub Issues do người dùng cung cấp ngày 2026-12-15: `IMG_0218.png` (Issue #37), `IMG_0219.png` và `IMG_0220.png` (Issue #38), `IMG_0221.png` (Issue #22).
-- Cả ba issue hiển thị trạng thái Backlog trong ảnh. Issue #38 có ghi chú Draft: được viết trước khi tài liệu SOW3 được chốt.
+- Nguồn: 7 ảnh chụp GitHub Issues do người dùng cung cấp ngày 2026-12-15: `IMG_0218.png` (Issue #37), `IMG_0219.png` và `IMG_0220.png` (Issue #38), `IMG_0221.png` (Issue #22), `IMG_0222.png` (Issue #23), `IMG_0224.png` (Issue #24), `IMG_0226.png` (Issue #32).
+- Cả sáu issue hiển thị trạng thái Backlog trong ảnh. Issue #38 và #32 có ghi chú Draft: được viết trước khi tài liệu SOW3 được chốt. Ảnh #24 chỉ hiển thị phần cuối ghi chú yêu cầu xác nhận scope trước khi bắt đầu.
 - Chưa xác minh trực tiếp URL/repository chứa issue gốc, comments, lịch sử thay đổi hoặc trạng thái hiện tại qua GitHub.
 - Khi làm việc với PerpDEX Integration, đọc file này cùng [AGENTS.md](AGENTS.md), [perpdex-integration-plan.md](perpdex-integration-plan.md), [perpdex-testnet-integration-guide.md](perpdex-testnet-integration-guide.md), TDD, SOW chính thức và live source code.
 - Nội dung dưới đây ghi lại requirements từ ảnh; không phải bằng chứng đã merge, test, deploy hoặc freeze interface. Nếu issue gốc thay đổi hoặc nguồn mâu thuẫn, xác minh lại và hỏi người dùng.
@@ -155,8 +155,105 @@ Phần này ghi lại phạm vi làm việc đã được người dùng cung c�
 | Issue | Nội dung được tham chiếu | Trạng thái xác minh |
 | --- | --- | --- |
 | #22 | Decision D-7: launch partner và phương án expose positions | Description và Guideline đã ghi lại từ `IMG_0221.png`; chưa kiểm tra live issue hoặc quyết định D-7 |
-| #23 | Pre-mainnet hardening review và tagged release; upgrade rule | Chỉ có tham chiếu trong Issue #38 |
+| #23 | Pre-mainnet hardening review và tagged release | Description và Guideline từ `IMG_0222.png`; upgrade rule chỉ có tham chiếu trong #38, chưa thấy trong ảnh #23 |
+| #24 | Partner conformance test suite for `get_position` | Description và Guideline từ `IMG_0224.png`; chưa xác minh live hoặc implementation |
+| #25 | TypeScript SDK | Chỉ có tham chiếu trong #32; chưa có nội dung issue gốc |
+| #32 | Protection inside partner trading interface | Description và phần Guideline nhìn thấy trong `IMG_0226.png`; chưa xác minh live hoặc phần bị khuất |
 | #37 | Partner PerpDEX technical integration plan | Nội dung trong ảnh đã ghi lại; chưa kiểm tra live issue |
 | #38 | Settlement rules for real partner positions | Nội dung trong ảnh đã ghi lại; chưa kiểm tra live issue |
 
 Không sử dụng tên issue tham chiếu để tự đặt ra requirements chưa được cung cấp.
+
+
+## 7. Issue #23 — Contract: pre-mainnet hardening review and tagged release
+
+### Description
+
+Trước Mainnet, review Protection Vault theo written checklist, freeze contract dưới dạng tagged release và ghi lại WASM hash. Đây là internal review thay cho audit cho đến Build Award, đồng thời chuẩn bị package cho auditor sau này; không phải bằng chứng đã được third-party audit.
+
+- Nguồn: `IMG_0222.png`.
+- Status: Backlog (theo ảnh).
+- Week: 1 of Sprint 3.
+- Depends on: none.
+- TDD references: `smart-contract.md`, `testing.md`.
+
+### Guideline
+
+- Kiểm tra authorization của mọi entry point, bao gồm `require_auth` trên đúng address.
+- Kiểm tra integer overflow trong `qty × gap` và capacity sums với giá trị Mainnet thực tế (BTC prices, 50,000 USDC amounts).
+- Kiểm tra rounding direction: payout down, premium up.
+- Kiểm tra TTL extension cho mọi persistent key mà protection 7 ngày phụ thuộc vào.
+- Kiểm tra reentrancy qua token contract và PerpDEX call; behavior khi oracle hoặc PerpDEX call thất bại; pause scope và upgrade path.
+- Mỗi finding phải có failing test trước khi sửa.
+- Mở rộng test `c5` (random sequences keep full backing) với Mainnet-sized amounts.
+- Tag `v1.0.0` trong repository tosbi; ghi WASM hash từ `stellar contract build` vào tosbi README và `docs/sow3-mainnet.md`.
+- Viết threat model và invariants list ngắn trong `tosbi/docs/` để phục vụ audit.
+
+### Lưu ý xác minh
+
+- Ảnh không hiển thị Definition of Done riêng hoặc bằng chứng các công việc đã hoàn thành.
+- Upgrade rule chỉ thêm field kiểu `Option` vào stored structs được #38 dẫn chiếu đến #23; ảnh #23 hiện có không hiển thị rule này. Không coi rule đó đã được kiểm chứng trực tiếp từ #23.
+
+## 8. Issue #24 — Partner kit: conformance test suite for get_position
+
+### Description
+
+Cung cấp test suite cho partner chạy với contract hoặc adapter của họ để chứng minh TOSBI đọc position chính xác trước khi tích hợp Mainnet. Suite cũng làm tài liệu tham chiếu cho các PerpDEX khác.
+
+- Nguồn: `IMG_0224.png`.
+- Status: Backlog (theo ảnh).
+- Week: 1 of Sprint 3.
+- Depends on: Issue #22 (D-7).
+- TDD references: `sow3-mainnet.md#partner-conformance-suite-24`, `smart-contract.md#perpdex-interface-position-adapter`.
+- Phần cuối ghi chú trong ảnh yêu cầu xác nhận scope trước khi bắt đầu; phần đầu ghi chú không hiển thị.
+
+### Guideline
+
+- Tạo crate `contracts/conformance` (tests only). Suite nhận WASM của partner contract, register trong Soroban test environment, sử dụng một trait nhỏ do partner implement cho các calls open, reduce, close và liquidate của họ.
+- Kiểm tra field names và enum numbers decode đúng.
+- `owner`, `asset` và `direction` khớp với position được mở.
+- `size` và prices sử dụng 7 decimals.
+- `mark_price` cập nhật theo oracle.
+- `open_ts` được thiết lập.
+- `close_price` và `close_ts` được thiết lập trong cùng transaction kết thúc position.
+- Partial close làm giảm `size`.
+- Unknown position ID phải thất bại (không trả về position hợp lệ).
+- Chạy suite với `contracts/mock-perpdex` trước (phải pass), sau đó cung cấp cho partner cùng README một trang.
+
+### Lưu ý xác minh
+
+- Đây là requirements của suite dự kiến, không phải bằng chứng suite đã được triển khai, pass hoặc cung cấp cho partner.
+- Ảnh không hiển thị Definition of Done riêng.
+
+## 9. Issue #32 — Partner: protection inside the partner's trading interface
+
+### Description
+
+Tích hợp quote, buy và status flow trực tiếp vào trading interface của partner thông qua SDK, trước tiên trên partner Testnet, sau đó trên Mainnet.
+
+- Nguồn: `IMG_0226.png`.
+- Status: Backlog (theo ảnh); Draft trước khi tài liệu SOW3 được chốt, cần xác nhận scope trước khi bắt đầu.
+- Week: 2 to 3 of Sprint 3.
+- Depends on: Issue #22 (D-7), Issue #24 (conformance suite), Issue #25 (TypeScript client for quotes, purchases and protections).
+- TDD references: `sow3-mainnet.md#typescript-sdk-25`, `architecture.md#protection-lifecycle`.
+
+### Guideline (phần nhìn thấy trong ảnh)
+
+- Có Protect action trên open position: chọn duration và depth → `getQuote` → hiển thị premium, fee, payout cap và countdown 30 giây → trader ký `buy_protection` bằng wallet.
+- Có Protected badge trên covered position với expiry, payout cap; sau settlement hiển thị payout và transaction link.
+- Hiển thị thông báo riêng cho từng rejection, sử dụng cùng mapping với TOSBI demo.
+- Làm việc trong codebase của partner dưới sự review của họ; giữ TOSBI-specific code trong SDK.
+
+### Lưu ý xác minh
+
+- Ảnh chỉ cung cấp phần Guideline nhìn thấy; không suy diễn nội dung phía dưới hoặc Definition of Done.
+- SDK là dependency theo #32. Chưa có nội dung issue #25 và không coi SDK đã được triển khai.
+
+## 10. Lưu ý khi áp dụng Issue #23, #24, #32 vào Testnet Integration Guide
+
+Đây là ghi chú phân loại phạm vi cho session Section 4, không phải requirements bổ sung của issue gốc.
+
+- #23: security checklist và tagged release là công việc nội bộ pre-mainnet của TOSBI, không mặc định là nghĩa vụ của partner trên Testnet.
+- #24: dùng các điều kiện tương thích position data để đối chiếu Mục 4.2; schema, units và validation chi tiết thuộc Mục 5; conformance tests thuộc Mục 7 khi suite và scope đã được xác nhận. Không tự đặt ngưỡng oracle drift hoặc diễn giải settlement outcome từ các checks này.
+- #32: dùng các khả năng cần thiết của trading interface và wallet để đối chiếu Mục 4.4; chi tiết UI, quote expiration, rejection mapping và integration flow thuộc các mục tương ứng sau đó. Không mặc định SDK hay toàn bộ UI requirements của Sprint 3 đã áp dụng cho Testnet hiện tại.
+- Source review ngày 2026-12-15 tại `TOSBI-PROJECT/tosbi`, branch `sow2-implementation`, commit `8329542ff8bd2cf49f702d80b8898d7d407aa7c8`: `contracts/protection/src/position.rs` và `contracts/mock-perpdex/src/lib.rs` cho thấy interface và reference implementation hiện tại; repository tree và `Cargo.toml` chưa cho thấy crate `contracts/conformance` hoặc SDK package riêng; `pricer/public/index.html` có Freighter signing, quote countdown, rejection messages và settlement display. Đây là source review, chưa chạy tests hoặc xác minh runtime; không chứng minh #23, #24 hay #32 đã hoàn thành.
