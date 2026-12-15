@@ -102,3 +102,4 @@ Giữ một checkpoint ngắn trong Section 8 hoặc review-report.md: section, 
 - D1 đã chốt theo SOW2. Khi Open và size còn dưới qty trước expiry, settle sớm toàn bộ gói. Guide áp dụng chung cho PerpDEX.
 - Đã kiểm tra API demo và RPC network ngày 15/12/2026. Tiếp theo xác minh WASM, cấu hình partner, CI và các quy tắc settlement còn mở trước khi bật real positions.
 - Independent review R1: đã duyệt phương án A; technical integration, compatibility checks, UI/API integration và controlled Testnet testing trong môi trường cô lập được bắt đầu theo baseline SOW2. Acceptance/enablement cho trader ngoài controlled tests vẫn cần settlement safeguards và deployment verification. R2–R8 còn mở; tiếp theo R2 (API schemas).
+- Independent review R2: đã duyệt schema cho 7 core API, supporting actions trình bày ngắn, không mở rộng internal/mock APIs. Tiếp theo R3 (architecture); R4/R7 có phần overlap với R2 nhưng chưa đóng.

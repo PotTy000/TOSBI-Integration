@@ -77,13 +77,30 @@ At purchase the vault requires Open, matching owner, asset and direction, `size 
 
 ## 5. Protection Integration
 
-Use JSON objects for POST requests. Preserve decimal strings for large integers and lowercase hex for bytes. Apply the Section 4 scale to raw token amounts, quantities and prices. Keep IDs and Unix times unscaled.
+Use JSON objects for POST requests. Preserve decimal strings for large integers and lowercase hex for bytes. Apply the Section 4 scale to raw token amounts, quantities and prices. Keep IDs and Unix times unscaled. The schemas below describe the fields used for integration at the reviewed revision. Additional response fields may be present. Use the core endpoints for the protection flow; the supporting actions at the end of this section are optional for Testnet setup and manual settlement.
 
 ### Select an open position
 
 Call `GET /api/state?addr=<G-account>`. Match `network`, `vault`, `perpdex` and `asset` (code, issuer, contract) to the agreed environment. If `paused` is true, disable purchases. Check `config.params`, pool `state`, `exposure` and `wallet` (balance, reserved). Stop on a mismatch.
 
+**State response**
+
+| Field | JSON type | Use |
+| --- | --- | --- |
+| `vault`, `perpdex`, `network` | string | Contract IDs and network passphrase |
+| `asset` | object | `code`, `issuer`, `contract` (strings) |
+| `paused` | boolean | Purchase pause status |
+| `nextId` | decimal string | Next ID; not a purchase receipt |
+| `state` | object | `capital`, `reserved`, `locked` (raw amount strings); `unlock_at` (Unix seconds string) |
+| `wallet` | object or null | `balance` (raw amount string or null), `reserved` (raw amount string); null when `addr` is omitted |
+| `exposure` | object | XLM, BTC and ETH keys, each containing `long` and `short` raw amount strings |
+| `config` | object | `admin`, `owner`, `operator`, `token`, `treasury`, `oracle` (address strings), `pricer` (32-byte public key in hex), `params` (object) |
+
+For the partner-facing parameters in Section 7, `a_min`, `a_max` and `wallet_cap_max` are raw amount strings; `min_position_age`, `activation_delay` and `stale_max` are seconds strings. Fields ending in `_bps` are numbers. A null wallet balance may indicate a missing trustline or an unavailable balance read.
+
 Read `GET /api/position?id=<hex>` and check the fields in Section 4 and match the owner to the connected account. Use the partner's trading actions to manage positions. The Worker’s `/api/tx` actions `open`, `reduce`, `close` and `liquidate` assume the mock contract.
+
+The position response uses the field names and meanings in Section 4: `owner` and `asset` are strings; `direction` and `status` are numeric enums; `size`, `entry_price`, `mark_price` and `open_ts` are decimal strings; `close_price` and `close_ts` are decimal strings or null. The read endpoint accepts either hex case; use lowercase for compatibility with the quote endpoint. An unknown ID can return a rejection rather than a position.
 
 ### Request and display a quote
 
@@ -102,15 +119,56 @@ Send `POST /api/quote`. This example assumes a matching open position and a publ
 - `duration` is an integer in seconds. Select an asset bucket from `GET /api/vol-tables`. Check vault limits separately.
 - `rangeBps` is an integer from 500 to 5000. At 2500 the example caps payout at 125 tUSDC.
 
-A priced response includes `quote`, pricing `breakdown` and the Pricer’s 128-hex-character `signature`. Check for `rejected` before using `tx`. Only a successful simulation returns unsigned base64 transaction XDR in `tx`.
+All four request fields are required: `positionId` and `amount` are strings; `duration` and `rangeBps` are integers.
 
-Match `quote.vault`, `perpdex`, `position_id`, `trader`, `asset` and `direction` (`long` or `short`). Display `amount`, protected `qty`, start and boundary prices (`p_start`, `p_end`), `duration`, `premium`, `fee` and `max_payout`. Show a countdown to `expires_at`, 30 seconds after `quoted_at`. Discard expired offers. In the quote, `vol_bps` is numeric. The u64 `nonce`, duration and timestamps are decimal strings, as are i128 amounts and prices.
+**Quote response**
+
+| Field | JSON type | Use |
+| --- | --- | --- |
+| `quote` | object | Signed terms described below |
+| `breakdown` | object | Pricing diagnostics; not the source of payable amounts |
+| `signature` | string | 128 hexadecimal characters |
+| `tx` | string | Unsigned base64 transaction XDR after successful preparation |
+| `rejected` | object | Replaces `tx` when the priced quote fails simulation or authorization checks; `name` (string), `needs` (address string array) |
+
+Input or upstream errors may instead return an `error` response without a quote. Check for rejection and the presence of `tx` before asking the wallet to sign.
+
+**Signed terms (`quote`)**
+
+| Fields | JSON type | Meaning |
+| --- | --- | --- |
+| `vault`, `perpdex`, `trader`, `asset` | string | Contract IDs, position owner and asset symbol |
+| `position_id` | string | 64-character lowercase hex |
+| `direction` | string | `long` or `short`, unlike the numeric position enum |
+| `amount`, `qty` | decimal string | Protected notional and asset quantity |
+| `p_start`, `p_end` | decimal string | Start and boundary prices |
+| `max_payout`, `premium`, `fee` | decimal string | Raw token amounts; the trader pays premium plus fee |
+| `duration`, `quoted_at`, `expires_at` | decimal string | Duration in seconds and Unix timestamps |
+| `nonce` | decimal string | Single-use unsigned 64-bit value |
+| `vol_bps` | number | Quoted volatility in basis points |
+
+The diagnostic `breakdown` contains numeric `fair`, `premium`, `fee`, `mU`, `mC`, `sigma`, `utilization` and `concentration` fields (non-finite values serialize as null). Its monetary values are in human USDC units, not raw integers. Display payable amounts from `quote`, not `breakdown`.
+
+**Duration reference: `GET /api/vol-tables`**
+
+No query parameters are required. The JSON object is keyed by asset symbol. Each asset's `buckets` object maps decimal duration strings to objects with numeric `down` and `up` volatility values; metadata may also be present. The route returns stored KV data or the bundled tables if KV is empty. The Pricer validates its own input tables and may fall back to the bundle, so use the endpoint as a reference, not a guarantee that a quote will be available.
+
+Match `quote.vault`, `perpdex`, `position_id`, `trader`, `asset` and `direction` (`long` or `short`). Display `amount`, protected `qty`, start and boundary prices (`p_start`, `p_end`), `duration`, `premium`, `fee` and `max_payout`. Show a countdown to `expires_at`, 30 seconds after `quoted_at`. Discard expired offers. Use the signed terms without modifying them.
 
 ### Sign and submit
 
 Decode the envelope for the agreed network. Check the owner as source, fee, authorization entries and single vault invocation `buy_protection(quote, sig)` against the displayed terms and signature. Reject unexpected operations or transfers. The Pricer signs the quote. The wallet signs the transaction. If the trader cancels, stop.
 
-Compute and retain the transaction hash before sending. Submit the signed envelope via `POST /api/submit` with `{"xdr":"<signed base64 transaction>"}`. The Worker polls up to 20 times for PENDING or DUPLICATE. A receipt contains `hash`, `status` and, when available, `ledger`, `createdAt` and `result`.
+Compute and retain the transaction hash before sending. Submit the signed envelope via `POST /api/submit` with `{"xdr":"<signed base64 transaction>"}`. The Worker polls up to 20 times for PENDING or DUPLICATE. The receipt has the following fields:
+
+| Field | JSON type | Meaning |
+| --- | --- | --- |
+| `hash` | string | Transaction hash |
+| `status` | string | RPC status |
+| `ledger`, `createdAt` | number, optional | Ledger sequence and Unix close time |
+| `result` | decoded value, optional | Decimal string for a successful purchase ID or settlement payout; may be absent for other actions |
+
+`SUCCESS` confirms execution; `FAILED` reports ledger execution failure. `ERROR` and `TRY_AGAIN_LATER` may be returned by submission, and `NOT_FOUND` by polling. Treat uncertain outcomes as unconfirmed until reconciled.
 
 For a purchase, require SUCCESS and confirm the vault record. Store the returned `result` as the decimal u64 protection ID alongside network, vault, PerpDEX, position ID, trader and purchase hash. Never infer it from `nextId`. On FAILED inspect the ledger failure. On NOT_FOUND, timeout, missing result or any uncertain status, reconcile by transaction hash through RPC before trying again.
 
@@ -130,7 +188,21 @@ For a purchase, require SUCCESS and confirm the vault record. Store the returned
 
 ### Track and settle
 
-Read `GET /api/protection?id=<decimal>` with 1–19 digits. The vault returns an optional record. Treat a missing record as unconfirmed. Show Active (0) with `max_payout` and `t_expire`. Coverage starts at `t_active = t_mint + activation_delay`. Expiry is `t_mint + duration`. Active can include the activation delay or a pending settlement after expiry.
+Read `GET /api/protection?id=<decimal>` with 1–19 digits. The vault returns a protection record or null. Treat a missing record as unconfirmed.
+
+| Fields | JSON type | Meaning |
+| --- | --- | --- |
+| `id` | decimal string | Protection ID |
+| `trader`, `perpdex`, `asset` | string | Owner, position source and asset |
+| `position_id` | string | Hex position ID |
+| `direction` | number | Long = 0, Short = 1 |
+| `qty`, `p_start`, `p_end` | decimal string | Raw quantity and prices |
+| `max_payout`, `premium`, `fee`, `payout` | decimal string | Raw token amounts |
+| `t_mint`, `t_active`, `t_expire`, `window` | decimal string | Unix times and settlement window in seconds |
+| `status` | number | Active = 0, Settled = 1 |
+| `settle_price` | decimal string | Raw settlement price |
+
+`settle_price` and `payout` are zero before settlement. Show Active (0) with `max_payout` and `t_expire`. Coverage starts at `t_active = t_mint + activation_delay`. Expiry is `t_mint + duration`. Active can include the activation delay or a pending settlement after expiry.
 
 The reference configuration schedules the Keeper every minute to check for due protections. A funded caller can also request `POST /api/tx` with `{"source":"<G-account>","action":"settle","id":"42"}`, sign the returned `tx` and submit as above. For eligible early settlement use `settle_early`. On successful settlement, `result` is the raw payout, not a new protection ID.
 
@@ -141,7 +213,19 @@ The reference configuration schedules the Keeper every minute to check for due p
 
 For Settled (1), display `settle_price` and `payout`. The adverse gap is start minus settlement for LONG and settlement minus start for SHORT. A nonpositive gap pays zero. Otherwise payout in raw units is `min(max_payout, floor(qty × gap / 10000000))`. The vault clears the full reservation, deducts only the payout from capital and transfers positive payouts to the trader. A repeat call fails with AlreadySettled.
 
-Match `GET /api/settled-events` rows by `protection_id` for `early`, `degraded` and `txHash`. Link the settlement transaction and retain the evidence locally. The endpoint only scans available RPC history.
+`GET /api/settled-events` requires no query parameters and returns an array of objects: `protection_id` (decimal string), `early` and `degraded` (booleans), `txHash` (string). Match rows by `protection_id`. Link the settlement transaction and retain the evidence locally. The endpoint only scans available RPC history.
+
+### Supporting API actions
+
+These actions are not required in every trading UI. Use them for Testnet preparation or manual settlement when needed.
+
+| Request | Purpose |
+| --- | --- |
+| `POST /api/tx` with `action: "trust"`, `source: "<G-account>"` | Prepare a tUSDC trustline transaction |
+| `POST /api/tx` with `action: "settle"` or `"settle_early"`, `source: "<G-account>"`, `id: "<decimal>"` | Prepare a settlement transaction |
+| `POST /api/faucet` with `addr: "<G-account>"` | Request 1,000 tUSDC in the demo environment; requires an existing trustline and balance below 1,000 tUSDC |
+
+`/api/tx` returns `tx` (unsigned base64 XDR) or `rejected`; sign and submit the transaction using the same flow above. The faucet returns a payment receipt; confirm `status` before assuming the balance has changed. The recipient does not sign the faucet payment. Confirm availability of the faucet in the agreed Testnet environment.
 
 ## 6. Integration Testing
 
