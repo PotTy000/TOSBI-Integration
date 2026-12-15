@@ -327,8 +327,9 @@ Both parties must identify technical contacts for configuration, testing, and in
 
 See Section 8 for Testnet connection details and reference resources.
 
-## 5. Giao diện kỹ thuật (Technical Interfaces)
+## 5. Technical Interfaces
 
+<!--
 **Mục tiêu:** Cung cấp đủ technical context để Developer và AI Coding Agent triển khai kết nối chính xác.
 
 **Nội dung chính:**
@@ -336,6 +337,175 @@ See Section 8 for Testnet connection details and reference resources.
 - API: endpoints, request/response schemas, authorization và error responses.
 - SDK (nếu được xác nhận cung cấp): interface và các chức năng cần thiết.
 - Smart contract interfaces, protection state và events cần thiết để tích hợp.
+-->
+
+### 5.1. Position Interface
+
+#### 5.1.1. Function Signature and Position ID
+
+PerpDEX must provide the following function:
+
+```rust
+fn get_position(env: Env, position_id: BytesN<32>) -> Position;
+```
+
+| Parameter | Data type | Description |
+|---|---|---|
+| `env` | `Env` | Soroban execution environment. |
+| `position_id` | `BytesN<32>` | ID of the position to retrieve. |
+| Return value | `Position` | Position data corresponding to the specified ID. |
+
+The function must not require trader authorization or modify the trading position.
+
+The position ID must:
+
+- Be exactly 32 bytes in length.
+- Uniquely identify a position within the Position Interface contract.
+- Remain consistent throughout the position lifecycle.
+- Use a 64-character lowercase hexadecimal string without the `0x` prefix when passed to the Worker API.
+
+If a position does not exist or cannot be retrieved, the function must fail instead of returning a placeholder position. The Protection Vault uses `try_get_position` to handle Position Interface call failures.
+
+Both the native interface and adapter contract must use the same function signature and data structure.
+
+#### 5.1.2. Position Data Structure
+
+The Position Interface must return the following structure:
+
+```rust
+pub struct Position {
+    pub owner: Address,
+    pub asset: Symbol,
+    pub direction: Direction,
+    pub size: i128,
+    pub entry_price: i128,
+    pub mark_price: i128,
+    pub status: PositionStatus,
+    pub open_ts: u64,
+    pub close_price: Option<i128>,
+    pub close_ts: Option<u64>,
+}
+```
+
+| Field | Data type | Description |
+|---|---|---|
+| `owner` | `Address` | Position owner's address. Must be the trader's Stellar G-address for Worker API integration. |
+| `asset` | `Symbol` | Underlying asset symbol. Must match an asset enabled in the Protection Vault. |
+| `direction` | `Direction` | Position direction. |
+| `size` | `i128` | Position size in underlying asset units, with 7 decimals. |
+| `entry_price` | `i128` | Entry price in USDC per unit of the underlying asset, with 7 decimals. |
+| `mark_price` | `i128` | Mark price in USDC per unit of the underlying asset, with 7 decimals. |
+| `status` | `PositionStatus` | Current position status. |
+| `open_ts` | `u64` | Position opening timestamp in Unix seconds. |
+| `close_price` | `Option<i128>` | Closing or liquidation price in USDC per unit of the underlying asset, with 7 decimals. |
+| `close_ts` | `Option<u64>` | Closing or liquidation timestamp in Unix seconds. |
+
+Field names, data types, and enum values must match the TOSBI Soroban contract types.
+
+**Direction**
+
+| Value | Numeric representation |
+|---|---:|
+| `Long` | 0 |
+| `Short` | 1 |
+
+**PositionStatus**
+
+| Value | Numeric representation |
+|---|---:|
+| `Open` | 0 |
+| `Closed` | 1 |
+| `Liquidated` | 2 |
+
+Both enums use `u32` representations.
+
+**Units and Decimal Precision**
+
+Position sizes and prices use fixed-point integers with 7 decimals. The actual value is the on-chain value divided by 10,000,000.
+
+| Data | Actual value | On-chain value |
+|---|---:|---:|
+| Position size | 5,000 XLM | `50000000000` |
+| Entry price | 0.20 USDC/XLM | `2000000` |
+| Mark price | 0.18 USDC/XLM | `1800000` |
+| Close price | 0.175 USDC/XLM | `1750000` |
+
+The `size` field represents the quantity of the underlying asset, not the position notional, margin, or collateral denominated in USDC.
+
+Timestamps use Unix seconds, not milliseconds or ledger sequence numbers.
+
+#### 5.1.3. Position Lifecycle and Validation
+
+The Position Interface must return accurate position data throughout the position lifecycle.
+
+| Operation | Status | Data requirements |
+|---|---|---|
+| Open | `Open` (0) | Set `owner`, `asset`, `direction`, `size`, `entry_price`, `mark_price`, and `open_ts`. Set `close_price` and `close_ts` to `None`. |
+| Partial close | `Open` (0) | Reduce `size` to the remaining position size. |
+| Close | `Closed` (1) | Set `close_price` and `close_ts` in the same transaction that closes the position. |
+| Liquidation | `Liquidated` (2) | Set `close_price` and `close_ts` in the same transaction that liquidates the position. |
+
+Position data must meet the following requirements:
+
+- An open position must have a positive `size` and `mark_price`.
+- The `mark_price` must be kept up to date while the position is open.
+- The asset symbol must match an asset enabled in the Protection Vault and supported by the Pricer.
+- The `open_ts` must reflect the position opening time.
+- Both `close_price` and `close_ts` must have values when the position is closed or liquidated.
+- A closed or liquidated position must not return to `Open`.
+- Position data must remain accessible after closure or liquidation for settlement.
+
+See Section 5.3.4 for settlement rules.
+
+#### 5.1.4. Purchase Eligibility
+
+The Worker uses the position owner, asset, direction, size, and mark price to generate protection quotes.
+
+Quotes require an open position with a valid mark price. The requested protected amount must not exceed the position notional at the time of quoting.
+
+The Protection Vault verifies position data again when executing `buy_protection`.
+
+| Validation | Condition | Contract error |
+|---|---|---|
+| Supported asset | The asset is enabled in the Vault. | `AssetDisabled` (16) |
+| Allowed PerpDEX | The Position Interface contract is allowlisted. | `PerpdexNotAllowed` (17) |
+| Position availability | The position can be retrieved by its ID. | `PositionUnavailable` (29) |
+| Position status | `position.status == Open` | `PositionNotOpen` (30) |
+| Position ownership | `position.owner == quote.trader` | `PositionOwnerMismatch` (31) |
+| Asset match | `position.asset == quote.asset` | `PositionAssetMismatch` (32) |
+| Direction match | `position.direction == quote.direction` | `PositionDirectionMismatch` (33) |
+| Sufficient size | `position.size >= quote.qty` | `PositionSizeInsufficient` (34) |
+| Mark price tolerance | The mark price is within the permitted deviation from the quoted start price. | `MarkMoved` (19) |
+| Minimum position age | The position meets the minimum age requirement. | `PositionTooNew` (20) |
+| Existing protection | The position has no active protection. | `AlreadyCovered` (21) |
+
+**Mark Price Tolerance**
+
+```text
+abs(mark_price - p_start) * 10000 <= p_start * mark_tol_bps
+```
+
+`p_start` is the start price in the signed quote.
+
+A `mark_tol_bps` value of 50 allows a maximum deviation of 0.5% from `p_start`.
+
+**Minimum Position Age**
+
+```text
+current_ledger_timestamp >= open_ts + min_position_age
+```
+
+`min_position_age` is measured in seconds. The SOW2 requirement is 60 seconds.
+
+**Existing Protection**
+
+Each position can have only one active protection at a time within the same Protection Vault. A position is identified by its Position Interface contract address and `position_id`.
+
+An open position can receive new protection after its previous protection has been settled, provided that all purchase conditions are met.
+
+Validation parameter values depend on the Protection Vault configuration.
+
+See Sections 5.2 and 5.3 for additional quote constraints, capacity limits, and authorization requirements.
 
 ## 6. Quy trình tích hợp (Integration Flow)
 
