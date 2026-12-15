@@ -283,6 +283,19 @@ Position data must follow the structure, data types, and units defined in Sectio
 
 Protection can only be purchased for open positions owned by the trader that meet the purchase conditions of the Protection Vault.
 
+### 4.3. Position Interface Integration Options
+
+| Option | Description | Requirements |
+|---|---|---|
+| Native interface | Implement `get_position` directly in the PerpDEX Position Contract. | PerpDEX must be able to modify its existing contract. |
+| Adapter contract | Deploy a separate contract owned by PerpDEX that reads and converts position data into the format required by TOSBI. | The adapter must have access to all required position data. |
+
+The native interface has a smaller audit surface. The adapter requires additional testing and security review.
+
+Both options must meet the compatibility requirements in Section 4.2 and the interface specification in Section 5.
+
+TOSBI and PerpDEX must agree on the integration option before configuring the connection.
+
 ## 5. Giao diện kỹ thuật (Technical Interfaces)
 
 **Mục tiêu:** Cung cấp đủ technical context để Developer và AI Coding Agent triển khai kết nối chính xác.
