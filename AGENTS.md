@@ -46,7 +46,8 @@ Không tự thêm, đổi tên, sắp xếp lại hoặc mở rộng section n�
 - Một requirement có một nơi định nghĩa chính. Architecture chỉ giải thích quan hệ và trách nhiệm; Requirements chỉ nêu prerequisites; Position Interface giữ schema và lifecycle của position; Protection Integration giữ luồng/API và protection behavior; Testing giữ các case và kết quả mong đợi; References giữ cấu hình. Các section khác dẫn chiếu thay vì lặp lại.
 - Ưu tiên một sơ đồ architecture rõ ràng; sơ đồ sequence/data flow chỉ bổ sung nếu giải thích thông tin khác có ích. Tránh diagram, bảng và prose diễn giải lại cùng một nội dung.
 - Dùng thuật ngữ nhất quán: PerpDEX, Position Interface, Protection Vault, Worker API, Pricer, Keeper, trader, position, protection, quote, settlement, payout. Phân biệt position status với protection status; Testnet tUSDC với USDC Mainnet.
-- Viết draft bằng tiếng Việt, giữ English technical terminology. Chỉ dịch sang tiếng Anh sau khi người dùng phê duyệt; bản dịch không thay đổi technical meaning. Nội dung chính thức không chứa ghi chú biên soạn hoặc tranh luận nội bộ.
+- Trong chế độ Work, viết toàn bộ partner-facing guide trực tiếp bằng tiếng Anh, kể cả draft và final deliverable; không cần bản tiếng Việt hoặc bước dịch. Trong chế độ thủ công, ngôn ngữ theo yêu cầu người dùng. Nội dung chính thức không chứa ghi chú biên soạn, prompt, agent instructions hoặc tranh luận nội bộ.
+- Dùng plain English và văn phong technical documentation tự nhiên, chính xác, trực tiếp; tránh AI-generated phrasing, buzzwords, lời quảng cáo và metadiscourse. Không loại bỏ thuật ngữ kỹ thuật cần thiết, identifiers, requirements hoặc limitations chỉ vì chúng trông phức tạp.
 
 ## 5. Quy tắc xác minh kỹ thuật và giới hạn SOW3
 
@@ -77,8 +78,8 @@ Khi người dùng giao nhiệm vụ thực thi [WORK_TASK.md](WORK_TASK.md), Wo
 - Được sửa section đã viết bởi chính Work khi phát hiện conflict với section khác. Nếu liên quan nội dung đã được người dùng phê duyệt từ trước, không tự thay đổi quyết định của người dùng.
 - Tự giải quyết lỗi trình bày, thiếu rõ ràng, duplication và technical conflict khi có đủ evidence; ghi căn cứ vào review-report.md. Không tự quyết định các unresolved business/security policies hoặc biến dữ liệu chưa xác minh thành facts.
 - Blocker không thể giải quyết phải được cô lập: ghi unresolved-decisions.md, nêu ảnh hưởng và giới hạn ngay tại phần guide liên quan nếu partner cần biết; tiếp tục phần độc lập. Không đánh dấu pass giả hoặc bỏ qua blocker để hoàn thành.
-- Sau cả bảy section, phải review xuyên section, sửa và re-review toàn bộ guide trước khi bàn giao. Người dùng chỉ cần review bản cuối; không tự đánh dấu bản nháp là đã được người dùng phê duyệt hoặc partner-ready khi còn blocker.
-- Tiếng Việt là bản review cuối cùng của Work; chỉ dịch sang tiếng Anh khi người dùng phê duyệt và yêu cầu.
+- Sau cả bảy section, phải review xuyên section, sửa và re-review toàn bộ guide. Sau đó thực hiện một tầng Final Editorial Review độc lập để loại bỏ văn phong và meta-language của AI, rồi kiểm tra lại technical meaning trước khi bàn giao. Tuân thủ checklist và gate trong WORK_TASK.md.
+- Bản guide do Work bàn giao bằng tiếng Anh ngay từ đầu. Người dùng chỉ review bản cuối; không tự đánh dấu bản nháp là user-approved hoặc partner-ready khi còn blocker.
 - Phạm vi file được ghi trong Work: guide mới, review-report.md, unresolved-decisions.md (khi có) và cập nhật trạng thái Section 8 của AGENTS.md. Không chỉnh nội dung quy tắc, issue reference, WORK_TASK.md, source repository, infrastructure, branch khác, hoặc merge/push sang main.
 - Repo tài liệu là public: không commit secrets, private keys, credentials, dữ liệu partner chưa được phép công bố hoặc toàn bộ bản sao tài liệu nội bộ. Quyền đọc nguồn không đồng nghĩa quyền công bố nguồn.
 
@@ -89,7 +90,7 @@ Giữ một checkpoint ngắn trong Section 8 hoặc review-report.md: section, 
 ## 7. Definition of Done
 
 - Section: đúng mục tiêu trong Table of Contents, đủ technical context cho partner, không lặp hoặc đi sâu nội bộ không cần thiết, technical facts có nguồn, limitations được nêu rõ, nhất quán với các section liên quan. Chế độ Work phải qua quality gate và re-review sau khi sửa.
-- Guide: đủ bảy section, có integration prerequisites, interface contracts, flow, error handling, expected test results, cấu hình và references phù hợp baseline; final cross-section review đã thực hiện và findings có evidence.
+- Guide: đủ bảy section, có integration prerequisites, interface contracts, flow, error handling, expected test results, cấu hình và references phù hợp baseline; final cross-section review và final editorial review đã thực hiện; findings có evidence, English prose tự nhiên, không còn AI filler/meta-language có thể loại bỏ, và các sửa đổi văn phong không làm thay đổi technical meaning.
 - Nếu còn blocker quan trọng, vẫn bàn giao bản draft tốt nhất có thể nhưng đánh dấu phạm vi chưa sẵn sàng, không gọi là đã hoàn tất integration hoặc đã pass toàn bộ quality gates.
 - Chỉ ghi trạng thái đã lưu khi verify được commit. Chỉ ghi trạng thái user-approved khi người dùng thực sự phê duyệt.
 
@@ -99,5 +100,5 @@ Giữ một checkpoint ngắn trong Section 8 hoặc review-report.md: section, 
 - Tất cả section 1–7: chưa bắt đầu viết guide mới.
 - Source baseline: `sow2-implementation@8329542ff8bd2cf49f702d80b8898d7d407aa7c8`.
 - Issue reference: 10 issues đã lưu; #38 partial reduction policy chưa được xác nhận. Chưa xác minh CI/runtime hoặc deployment khớp baseline.
-- Workflow tự động đã được người dùng đồng ý chuẩn bị: đọc WORK_TASK.md khi được giao thực thi trong Work. Chưa chạy Work, chưa tạo guide hoặc review report.
+- Workflow tự động đã được người dùng đồng ý chuẩn bị: đọc WORK_TASK.md khi được giao thực thi trong Work. Work viết guide trực tiếp bằng tiếng Anh; thêm Final Editorial Review sau technical/cross-section review. Chưa chạy Work, chưa tạo guide hoặc review report.
 - Việc tiếp theo: giao WORK_TASK.md cho Work; bắt đầu preflight và Section 1 — Introduction.
