@@ -228,13 +228,13 @@ The TOSBI Worker accesses smart contracts through Stellar RPC, which is not show
 - Provide and operate the Worker API, Pricer, and Keeper.
 - Configure supported assets, the Reflector Oracle connection, and protection parameters in the Protection Vault.
 - Allowlist the PerpDEX Position Interface contract and configure the Worker to connect to it.
-- Provide Testnet connection details, technical documentation, a Mock PerpDEX demo, a reference implementation of the Position Interface, and tUSDC information for testing.
+- Provide Testnet connection details, technical documentation, a Mock PerpDEX demo, a reference implementation of the Position Interface, and tUSDC testing resources.
 - Test TOSBI components and assist PerpDEX with integration issues.
 
 ### 3.2. PerpDEX Responsibilities
 
 - Implement and maintain the Position Interface using the agreed integration approach.
-- Provide accurate position data and keep it up to date when positions are opened, reduced, closed, or liquidated.
+- Provide accurate and up-to-date position data throughout the position lifecycle.
 - Integrate the Worker API into the trading interface for protection quotes, purchases, status tracking, and settlement results.
 - Connect trader wallets for transaction authorization and signing.
 - Deploy the required contracts on Stellar Testnet and provide TOSBI with the connection details.
@@ -244,7 +244,7 @@ The TOSBI Worker accesses smart contracts through Stellar RPC, which is not show
 
 - Check compatibility between TOSBI and PerpDEX.
 - Agree on how to implement the Position Interface.
-- Agree on supported assets, connection settings, and Testnet resources.
+- Agree on supported assets, connection settings, Testnet resources, and protection capital for testing.
 - Share technical details and resolve integration issues together.
 - Run end-to-end tests covering the full protection lifecycle.
 - Review test results, record on-chain transaction evidence, and confirm that the integration works as expected.
