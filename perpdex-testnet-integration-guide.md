@@ -220,13 +220,23 @@ The TOSBI Worker accesses smart contracts through Stellar RPC, which is not show
 - Protection purchases require trader authorization and a valid quote signed by the TOSBI Pricer.
 - Anyone can trigger settlement if the Protection Vault conditions are met.
 
-## 3. Trách nhiệm hai bên (Responsibilities)
+## 3. Responsibilities
 
-**Mục tiêu:** Xác định rõ TOSBI cung cấp những gì và PerpDEX cần thực hiện những gì.
+### 3.1. TOSBI Responsibilities
 
-**Nội dung chính:**
-- Trách nhiệm và các thành phần do TOSBI cung cấp, vận hành.
+- Provide and maintain the Protection Vault on Stellar Testnet.
+- Provide and operate the Worker API, Pricer, and Keeper.
+- Configure supported assets, the Reflector Oracle connection, and protection parameters in the Protection Vault.
+- Allowlist the PerpDEX Position Interface contract and configure the Worker to connect to it.
+- Provide Testnet connection details, technical documentation, a Mock PerpDEX demo, a reference implementation of the Position Interface, and tUSDC information for testing.
+- Test TOSBI components and assist PerpDEX with integration issues.
+
+### 3.2. PerpDEX Responsibilities
+
 - Trách nhiệm của PerpDEX về position data và trading interface.
+
+### 3.3. Shared Responsibilities
+
 - Các công việc cần hai bên phối hợp.
 
 ## 4. Yêu cầu tích hợp (Integration Requirements)
