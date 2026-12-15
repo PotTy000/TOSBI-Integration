@@ -368,3 +368,78 @@ Market data is used for protection pricing. Settlement prices are determined by 
 8. The partner trading interface retrieves the protection status and settlement result.
 
 Early settlement behavior remains subject to the rules defined in Section 6 (Position Lifecycle). The final partial-close settlement rules are TBD.
+
+#### Protection Quote
+
+The trader requests a protection quote for an open position on the partner PerpDEX. No premium is collected, capital reserved, or protection created during this process.
+
+**Sequence Diagram**
+
+```mermaid
+sequenceDiagram
+    participant UI as Partner UI
+    participant SDK as @tosbi/sdk
+    participant API as Worker API
+    participant P as Pricer
+    participant KV as Cloudflare KV
+    participant RPC as Stellar RPC
+
+    UI->>SDK: getQuote(params)
+    SDK->>API: POST /api/quote
+    API->>P: Request quote
+    P->>RPC: Read position, vault state, and exposure
+    RPC-->>P: Contract data
+    P->>KV: Read pricing and risk data
+    KV-->>P: Volatility tables, depth, and shock
+    P->>P: Calculate premium, fee, and maximum payout
+    P->>P: Sign quote
+    P-->>API: Signed quote and price breakdown
+    API->>RPC: Simulate buy_protection
+    RPC-->>API: Simulation result
+
+    alt Simulation successful
+        API-->>SDK: Signed quote and unsigned transaction
+        SDK-->>UI: Quote and transaction
+    else Contract rejection
+        API-->>SDK: Rejection details
+        SDK-->>UI: Typed rejection
+    end
+```
+
+**Request Parameters**
+
+| Parameter | Description |
+|---|---|
+| `positionId` | Trading position ID. |
+| `duration` | Protection duration. |
+| `amount` | Protected amount. |
+| `rangeBps` | Coverage range in basis points. |
+
+**Flow**
+
+1. The trader selects an open position and enters the protection parameters.
+2. The partner UI calls `getQuote()` through `@tosbi/sdk`.
+3. The SDK sends a request to `POST /api/quote`.
+4. The Pricer reads position data, vault state, and exposure through Stellar RPC, and retrieves pricing and risk data from Cloudflare KV.
+5. The Pricer calculates the premium, fee, coverage range, and maximum payout, then signs the quote using its Ed25519 key.
+6. The Worker API prepares and simulates the `buy_protection` transaction.
+7. The SDK returns the result to the partner UI.
+8. The UI displays the premium, fee, maximum payout, and quote expiration countdown.
+
+**Response**
+
+| Field | Description |
+|---|---|
+| Quote | Protection parameters. |
+| Signature | Pricer's Ed25519 signature. |
+| Price breakdown | Pricing details. |
+| Unsigned transaction | Purchase transaction for wallet signing. |
+| Typed rejection | Contract rejection details. |
+
+**Quote Rules**
+
+- Quotes are valid for 30 seconds from `quoted_at`.
+- The Pricer signs the quote, not the purchase transaction.
+- Transaction simulation does not change on-chain state.
+- Expired quotes require a new quote request.
+- A successful simulation does not guarantee purchase success. Position and vault state may change before transaction execution.
