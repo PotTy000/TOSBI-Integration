@@ -213,30 +213,11 @@ The TOSBI Worker accesses smart contracts through Stellar RPC, which is not show
 
 ### 2.5. System Boundaries
 
-PerpDEX manages trading positions. TOSBI manages protection.
-
-#### PerpDEX System
-
-- Manages trading positions and their states.
-- Handles position opening, reduction, closing, and liquidation.
-- Provides position data through the Position Interface.
-
-#### TOSBI System
-
-- Generates and signs protection quotes.
-- Verifies positions and manages protection.
-- Manages protection capital and reserved capital.
-- Executes settlement and payouts.
-
-#### Integration Boundaries
-
-- TOSBI reads position data without directly modifying PerpDEX positions.
-- PerpDEX does not need to implement protection pricing, settlement, or payout logic in its trading contracts.
-- Trading positions and protections have separate states managed by their respective smart contracts.
-- Protection purchases require trader authorization.
+- PerpDEX manages trading positions. The Protection Vault stores protection state and settlement results.
+- TOSBI reads position data through the Position Interface without modifying trading positions.
+- PerpDEX trading contracts do not need to implement protection pricing, settlement, or payout logic.
+- Protection purchases require trader authorization and a valid quote signed by the TOSBI Pricer.
 - Anyone can trigger settlement if the Protection Vault conditions are met.
-
-Protection state and settlement results are stored in the Protection Vault.
 
 ## 3. Trách nhiệm hai bên (Responsibilities)
 
