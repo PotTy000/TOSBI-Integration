@@ -259,18 +259,18 @@ These actions are not required in every trading UI. Use them for Testnet prepara
 
 ## 6. Integration Testing
 
-The table lists expected results for the reference implementation. Run controlled cases with the mock first. Test the partner interface separately using isolated fixtures.
+The table lists expected results for the reference implementation, not completed test runs. Use a controlled environment with isolated fixtures and a mock oracle to test specific prices, timestamps, missing records and outliers. On Public Testnet, use the agreed deployment, isolated test accounts and positions, and actual oracle data to verify the integration, wallet signing, settlement and payout. Do not require partners to induce market price movements or oracle failures on Public Testnet. Run controlled cases first. An existing suitable test environment is sufficient; no separate partner mock oracle deployment is required.
 
-| Case | Expected result |
-| --- | --- |
-| Read known and unknown IDs | Compare every Section 4 field with the source trade. Check leading zeros, updated marks, reduced size and atomic close and liquidation records. An unknown ID fails. |
-| Buy separately for LONG and SHORT | Use eligible positions and available capacity. Verify lower LONG and higher SHORT boundaries, signed terms, premium plus fee debit, Minted event, Active record and reservation increase by the cap. |
-| Settle each direction | Exercise a fall for LONG and a rise for SHORT. Check Section 5 arithmetic against the settlement price, trader credit and reserve release. Repeat with favorable, flat and beyond-cap prices for zero, zero and capped payouts. |
-| Invalid input or state | Uppercase hex letters in `positionId` on `/api/quote`, excess precision and excess notional give 400. A too-young position fails simulation with PositionTooNew. A changed owner or insufficient size after quoting must prevent purchase. |
-| Authorization and limits | Reject unsigned purchases, expired quotes, duplicate cover and excess wallet or pool exposure. Verify no new record or tUSDC debit. |
-| Timing and recovery | Expect NotExpired before expiry and NotClosed for early settlement of an unchanged open position. Test stale retries and degraded fallback. A second settlement cannot pay twice. |
-| Close or liquidate | For a close timestamp before `t_active`, expect Settled (1) with zero payout when processed through `settle_early`. At or after `t_active` but before expiry test an in-tolerance price and an outlier against the reference. Verify the Keeper transaction and early flag. |
-| Reduce after activation | Before expiry, expect NotClosed when an Open position has `size >= qty`. When `size < qty`, execute early settlement before expiry and verify settlement of the entire protected quantity using the execution timestamp. Repeat in a separate fixture where the position remains Open but settlement executes at or after expiry: expect normal expiry settlement even though the reduction occurred before expiry. Verify the settlement price, `early` flag, payout, Settled status and reserve release in both cases. |
+| Case | Expected result | Test environment |
+| --- | --- | --- |
+| Read known and unknown IDs | Compare every Section 4 field with the source trade. Check leading zeros, updated marks, reduced size and atomic close and liquidation records. An unknown ID fails.  Both |
+| Buy separately for LONG and SHORT | Use eligible positions and available capacity. Verify lower LONG and higher SHORT boundaries, signed terms, premium plus fee debit, Minted event, Active record and reservation increase by the cap.  Both; wallet signing on Public Testnet |
+| Settle each direction | Exercise a fall for LONG and a rise for SHORT. Check Section 5 arithmetic against the settlement price, trader credit and reserve release. Repeat with favorable, flat and beyond-cap prices for zero, zero and capped payouts.  Both; controlled prices in fixtures only |
+| Invalid input or state | Uppercase hex letters in `positionId` on `/api/quote`, excess precision and excess notional give 400. A too-young position fails simulation with PositionTooNew. A changed owner or insufficient size after quoting must prevent purchase.  Both; controlled fixtures for changes between quote and purchase |
+| Authorization and limits | Reject unsigned purchases, expired quotes, duplicate cover and excess wallet or pool exposure. Verify no new record or tUSDC debit.  Both, with isolated accounts and capacity |
+| Timing and recovery | Expect NotExpired before expiry and NotClosed for early settlement of an unchanged open position. Test stale retries and degraded fallback. A second settlement cannot pay twice.  Both; stale and degraded scenarios in controlled fixtures |
+| Close or liquidate | For a close timestamp before `t_active`, expect Settled (1) with zero payout when processed through `settle_early`. At or after `t_active` but before expiry test an in-tolerance price and an outlier against the reference. Verify the Keeper transaction and early flag.  Both; controlled prices and exact timing in fixtures |
+| Reduce after activation | Before expiry, expect NotClosed when an Open position has `size >= qty`. When `size < qty`, execute early settlement before expiry and verify settlement of the entire protected quantity using the execution timestamp. Repeat in a separate fixture where the position remains Open but settlement executes at or after expiry: expect normal expiry settlement even though the reduction occurred before expiry. Verify the settlement price, `early` flag, payout, Settled status and reserve release in both cases.  Both; delayed execution scenario in controlled fixtures |
 
 ### Integration acceptance
 
