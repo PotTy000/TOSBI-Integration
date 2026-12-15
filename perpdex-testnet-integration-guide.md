@@ -727,3 +727,81 @@ The partner provides position data through the Position Interface.
 - Retrieve settlement transaction links from the Indexer.
 
 See Section 5 for the Position Interface and Section 6 for position lifecycle rules.
+
+#### Event Indexing
+
+The Indexer reads Protection Vault events every minute and stores protection records in Cloudflare D1.
+
+**Sequence Diagram**
+
+```mermaid
+sequenceDiagram
+    participant V as Protection Vault
+    participant RPC as Stellar RPC
+    participant I as Indexer
+    participant DB as Cloudflare D1
+    participant API as Indexer API
+    participant SDK as @tosbi/sdk
+    participant UI as Partner UI
+
+    V->>V: Emit Minted or Settled event
+
+    loop Every minute
+        I->>RPC: getEvents
+        RPC-->>I: Contract events
+        opt Additional data required
+            I->>RPC: Read protection(id)
+            RPC-->>I: Protection data
+        end
+        I->>DB: Update protection records
+    end
+
+    UI->>SDK: listProtections(trader)
+    SDK->>API: GET /api/protections?trader=...
+    API->>DB: Query protection records
+    DB-->>API: Protection records
+    API-->>SDK: Protection list
+    SDK-->>UI: Protection history
+```
+
+**Flow**
+
+1. The Protection Vault emits a `Minted` or `Settled` event.
+2. The Indexer retrieves events through Stellar RPC.
+3. The Indexer updates protection records in Cloudflare D1.
+4. The partner queries records through the SDK or Indexer API.
+5. The partner UI displays protection history and settlement results.
+
+**Contract Events**
+
+| Event | Description |
+|---|---|
+| `Minted` | Protection purchase. |
+| `Settled` | Settlement result and payout. |
+
+**Data Access**
+
+| Interface | Description |
+|---|---|
+| `listProtections(trader)` | Trader protection history. |
+| `GET /api/protections?trader=...` | Protection records by trader address. |
+| `GET /api/metrics?from=&to=` | Metrics by time range. |
+
+**Metrics**
+
+| Metric | Description |
+|---|---|
+| `protections_sold` | Number of protection purchases. |
+| `unique_traders` | Number of unique traders. |
+| `repeat_traders` | Number of traders with more than one protection purchase. |
+| `premium_total` | Total premiums. |
+| `fees_total` | Total fees. |
+| `payouts_total` | Total payouts. |
+| `loss_ratio` | Loss ratio. |
+| `active_reserved` | Active reserved capital. |
+
+The partner does not need to run an Indexer. Read operations do not require trader signatures.
+
+Indexed records may lag behind on-chain data. Use `getProtection(id)` to read the current protection status directly from the Protection Vault.
+
+See Section 8 for API endpoints and response types.
