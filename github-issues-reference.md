@@ -4,8 +4,8 @@
 
 ## 1. Nguồn và cách sử dụng
 
-- Nguồn: 7 ảnh chụp GitHub Issues do người dùng cung cấp ngày 2026-12-15: `IMG_0218.png` (Issue #37), `IMG_0219.png` và `IMG_0220.png` (Issue #38), `IMG_0221.png` (Issue #22), `IMG_0222.png` (Issue #23), `IMG_0224.png` (Issue #24), `IMG_0226.png` (Issue #32).
-- Cả sáu issue hiển thị trạng thái Backlog trong ảnh. Issue #38 và #32 có ghi chú Draft: được viết trước khi tài liệu SOW3 được chốt. Ảnh #24 chỉ hiển thị phần cuối ghi chú yêu cầu xác nhận scope trước khi bắt đầu.
+- Nguồn: 10 ảnh chụp GitHub Issues do người dùng cung cấp ngày 2026-12-15: `IMG_0218.png` (Issue #37), `IMG_0219.png` và `IMG_0220.png` (Issue #38), `IMG_0221.png` (Issue #22), `IMG_0222.png` (Issue #23), `IMG_0224.png` (Issue #24), `IMG_0226.png` (Issue #32), `IMG_0227.png` (Issue #25), `IMG_0228.png` (Issue #26), `IMG_0229.png` (Issue #21).
+- Cả chín issue hiển thị trạng thái Backlog trong ảnh. Issue #38 và #32 có ghi chú Draft: được viết trước khi tài liệu SOW3 được chốt. Ảnh #24 chỉ hiển thị phần cuối ghi chú yêu cầu xác nhận scope trước khi bắt đầu.
 - Chưa xác minh trực tiếp URL/repository chứa issue gốc, comments, lịch sử thay đổi hoặc trạng thái hiện tại qua GitHub.
 - Khi làm việc với PerpDEX Integration, đọc file này cùng [AGENTS.md](AGENTS.md), [perpdex-integration-plan.md](perpdex-integration-plan.md), [perpdex-testnet-integration-guide.md](perpdex-testnet-integration-guide.md), TDD, SOW chính thức và live source code.
 - Nội dung dưới đây ghi lại requirements từ ảnh; không phải bằng chứng đã merge, test, deploy hoặc freeze interface. Nếu issue gốc thay đổi hoặc nguồn mâu thuẫn, xác minh lại và hỏi người dùng.
@@ -154,10 +154,12 @@ Phần này ghi lại phạm vi làm việc đã được người dùng cung c�
 
 | Issue | Nội dung được tham chiếu | Trạng thái xác minh |
 | --- | --- | --- |
+| #21 | Decision D-6: guarded launch limits | Description và Guideline từ `IMG_0229.png`; chưa xác minh quyết định Mainnet hoặc deployment |
 | #22 | Decision D-7: launch partner và phương án expose positions | Description và Guideline đã ghi lại từ `IMG_0221.png`; chưa kiểm tra live issue hoặc quyết định D-7 |
 | #23 | Pre-mainnet hardening review và tagged release | Description và Guideline từ `IMG_0222.png`; upgrade rule chỉ có tham chiếu trong #38, chưa thấy trong ảnh #23 |
 | #24 | Partner conformance test suite for `get_position` | Description và Guideline từ `IMG_0224.png`; chưa xác minh live hoặc implementation |
-| #25 | TypeScript SDK | Chỉ có tham chiếu trong #32; chưa có nội dung issue gốc |
+| #25 | TypeScript SDK | Description và Guideline từ `IMG_0227.png`; chưa xác minh implementation |
+| #26 | Indexer: protections and settlements in D1, and the metrics API | Description và Guideline từ `IMG_0228.png`; chưa xác minh implementation |
 | #32 | Protection inside partner trading interface | Description và phần Guideline nhìn thấy trong `IMG_0226.png`; chưa xác minh live hoặc phần bị khuất |
 | #37 | Partner PerpDEX technical integration plan | Nội dung trong ảnh đã ghi lại; chưa kiểm tra live issue |
 | #38 | Settlement rules for real partner positions | Nội dung trong ảnh đã ghi lại; chưa kiểm tra live issue |
@@ -247,7 +249,7 @@ Tích hợp quote, buy và status flow trực tiếp vào trading interface củ
 ### Lưu ý xác minh
 
 - Ảnh chỉ cung cấp phần Guideline nhìn thấy; không suy diễn nội dung phía dưới hoặc Definition of Done.
-- SDK là dependency theo #32. Chưa có nội dung issue #25 và không coi SDK đã được triển khai.
+- SDK là dependency theo #32. Requirements của #25 đã được ghi lại từ `IMG_0227.png` tại Mục 12; không coi SDK đã được triển khai.
 
 ## 10. Lưu ý khi áp dụng Issue #23, #24, #32 vào Testnet Integration Guide
 
@@ -257,3 +259,86 @@ Tích hợp quote, buy và status flow trực tiếp vào trading interface củ
 - #24: dùng các điều kiện tương thích position data để đối chiếu Mục 4.2; schema, units và validation chi tiết thuộc Mục 5; conformance tests thuộc Mục 7 khi suite và scope đã được xác nhận. Không tự đặt ngưỡng oracle drift hoặc diễn giải settlement outcome từ các checks này.
 - #32: dùng các khả năng cần thiết của trading interface và wallet để đối chiếu Mục 4.4; chi tiết UI, quote expiration, rejection mapping và integration flow thuộc các mục tương ứng sau đó. Không mặc định SDK hay toàn bộ UI requirements của Sprint 3 đã áp dụng cho Testnet hiện tại.
 - Source review ngày 2026-12-15 tại `TOSBI-PROJECT/tosbi`, branch `sow2-implementation`, commit `8329542ff8bd2cf49f702d80b8898d7d407aa7c8`: `contracts/protection/src/position.rs` và `contracts/mock-perpdex/src/lib.rs` cho thấy interface và reference implementation hiện tại; repository tree và `Cargo.toml` chưa cho thấy crate `contracts/conformance` hoặc SDK package riêng; `pricer/public/index.html` có Freighter signing, quote countdown, rejection messages và settlement display. Đây là source review, chưa chạy tests hoặc xác minh runtime; không chứng minh #23, #24 hay #32 đã hoàn thành.
+
+## 11. Issue #21 — Decision: guarded launch limits (D-6)
+
+### Description
+
+Trước khi launch Mainnet trong SOW3, cần thống nhất giới hạn rủi ro để giảm thiểu tổn thất trong giai đoạn chưa có security audit (audit thuộc Build Award).
+
+- Nguồn: `IMG_0229.png`.
+- Status: Backlog (theo ảnh).
+- Week: 1 of Sprint 3.
+- TDD references: `sow3-mainnet.md`, `decisions-and-risks.md`, `smart-contract.md`.
+
+### Guideline
+
+- Xác định launch limits cho `a_max`, `wallet_cap_max`, `util_cap_bps`, `side_cap_bps` và `asset_cap_bps`.
+- Thống nhất supported assets và protection durations.
+- Thống nhất `record_cap_bps` và số lượng oracle records tối thiểu.
+- Ghi nhận các quyết định về giới hạn launch trước khi đưa hệ thống lên Mainnet.
+
+### Lưu ý xác minh
+
+- Chưa có bằng chứng D-6 đã được chốt hoặc các giá trị Mainnet đã được triển khai.
+- Source review ngày 2026-12-15 tại `TOSBI-PROJECT/tosbi`, branch `sow2-implementation`, commit `8329542ff8bd2cf49f702d80b8898d7d407aa7c8`: `scripts/deploy.sh` khai báo `util_cap_bps`, `side_cap_bps`, `asset_cap_bps` bằng 10000 (100%). Đây là cấu hình trong script, không phải bằng chứng giá trị thực tế của deployed Vault.
+- Khi viết Section 5.3, phân biệt ý nghĩa và validation rules của parameters với giá trị cấu hình thực tế. Không mặc định các guarded launch limits của Mainnet áp dụng cho Testnet.
+
+## 12. Issue #25 — SDK: TypeScript client for quotes, purchases and protections
+
+### Description
+
+Cung cấp TypeScript SDK cho partner để lấy quote, thực hiện protection purchase và truy xuất thông tin protection mà không cần tự triển khai toàn bộ API calls và contract encoding.
+
+- Nguồn: `IMG_0227.png`.
+- Status: Backlog (theo ảnh).
+- Week: 1 to 2 of Sprint 3.
+- Depends on: none (theo ảnh).
+- TDD references: `sow3-mainnet.md#typescript-sdk-25`.
+
+### Guideline
+
+- Package tại `tosbi/sdk`; tên package cần được thống nhất.
+- Sử dụng ESM, hỗ trợ browser và Node.js.
+- `getQuote()` và `submit()` sử dụng Worker API.
+- `getProtection()` và `vaultState()` sử dụng generated Stellar contract bindings.
+- `listProtections()` sử dụng Indexer API của Issue #26.
+- Cung cấp typed error class cho từng contract error name tương ứng với danh sách `ERRORS`.
+- SDK không giữ private keys hoặc tự ký transaction; trader ký bằng wallet.
+- Có unit tests, Testnet E2E test và README.
+
+### Lưu ý xác minh
+
+- Mặc dù issue khai báo Depends on: none, `listProtections()` có functional dependency vào Indexer của #26.
+- #25 là dependency của #32.
+- Chưa xác nhận package, public signatures, tests hoặc implementation đã hoàn thành. Không mô tả SDK như interface đã có sẵn trong Section 5; chỉ bổ sung khi scope và implementation được xác nhận.
+
+## 13. Issue #26 — Indexer: protections and settlements in D1, and the metrics API
+
+### Description
+
+Index protection và settlement events vào Cloudflare D1 để cung cấp trader protection history và adoption metrics.
+
+- Nguồn: `IMG_0228.png`.
+- Status: Backlog (theo ảnh).
+- Week: 1 to 2 of Sprint 3.
+
+### Guideline
+
+- Lưu dữ liệu từ `Minted` và `Settled` events vào D1, bao gồm settlement price, payout, `early`, `degraded` và transaction hash.
+- Cung cấp `GET /api/protections?trader=G...` cho trader protection history.
+- Cung cấp `GET /api/metrics?from=&to=` cho adoption metrics.
+
+### Lưu ý xác minh
+
+- Các endpoint trên là requirements, không phải bằng chứng API đã hoạt động hoặc đã được deploy.
+- `listProtections()` trong #25 phụ thuộc vào Indexer API của #26.
+- Section 5.2.5 chỉ mô tả query interfaces đã được xác minh; không đưa hai endpoint dự kiến vào danh sách API hiện có. Adoption metrics không phải interface bắt buộc cho Testnet partner integration.
+
+## 14. Lưu ý khi áp dụng vào Section 5 — Technical Interfaces
+
+Đây là ghi chú phạm vi làm việc, không phải requirements bổ sung của các issue.
+
+- Theo xác nhận của người dùng ngày 2026-12-15, các issue #1–20 được đối chiếu qua source code, tests và TDD; #7 đang triển khai, #18 không tồn tại.
+- Giữ phạm vi Section 5 gồm Position Interface, Worker API và Protection Vault Interface. SDK chỉ bổ sung khi implementation được xác nhận.
+- Không coi trạng thái Backlog trong ảnh là trạng thái live đã được xác minh; không coi requirements của #21, #25, #26 là bằng chứng merge, test hoặc deployment.
