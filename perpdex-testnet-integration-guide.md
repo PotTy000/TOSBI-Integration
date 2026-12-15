@@ -142,7 +142,7 @@ The TOSBI Worker reads position data through Stellar RPC. The Protection Vault r
 
 ### 2.4. High-Level Data Flow
 
-The diagram shows how data moves between PerpDEX, TOSBI, and smart contracts on Stellar Testnet.
+The diagram shows how data and assets move between PerpDEX, TOSBI, and smart contracts on Stellar Testnet.
 
 ```mermaid
 flowchart TD
@@ -160,16 +160,17 @@ flowchart TD
         Vault["Protection Vault"]
         Oracle["Reflector Oracle"]
         Token["tUSDC Token Contract"]
+        Account["Trader Account"]
+        Owner["Vault Owner"]
+        Treasury["Treasury"]
     end
-
-    Account["Trader Account"]
 
     UI -->|"Quote request"| API
     API -->|"Protection parameters"| Pricer
     Position -->|"Position data"| Pricer
     Vault -->|"Vault state and exposure"| Pricer
     Pricer -->|"Signed quote"| API
-    API -->|"Quote and unsigned transaction"| UI
+    API -->|"Quote and unsigned transaction or rejection"| UI
 
     UI -->|"Unsigned transaction"| Wallet
     Wallet -->|"Signed transaction"| UI
@@ -186,22 +187,29 @@ flowchart TD
     Keeper -->|"Settlement transaction"| Vault
     Oracle -->|"Price data"| Vault
 
-    Vault -->|"Payout transfer"| Token
-    Token -->|"tUSDC"| Account
+    Vault -->|"Token transfer calls"| Token
+
+    Account -.->|"Premium"| Vault
+    Account -.->|"Fee share"| Owner
+    Account -.->|"Fee share"| Treasury
+    Vault -.->|"Payout"| Account
 ```
 
-*Figure 2. Data flow between PerpDEX and TOSBI.*
+*Figure 2. Data and asset flows between PerpDEX and TOSBI.*
+
+Solid lines indicate data flows and contract calls. Dashed lines indicate tUSDC transfers through the Token Contract.
 
 | Data Flow | Description |
 |---|---|
-| Position Data | Used for pricing, position verification, and early settlement. |
-| Protection Quote | The Pricer generates and signs the quote. The Worker API returns it to the trading interface. |
-| Purchase Transaction | The Worker API prepares the transaction. The trader signs it through their wallet before submission to Stellar Testnet. |
-| Protection State | The Worker API reads protection data from the Protection Vault for status tracking. |
-| Settlement Data | The Keeper reads protection and position states to trigger settlement. The Protection Vault uses oracle and position data as needed. |
-| Payout | The Protection Vault transfers tUSDC to the trader when a payout is due, up to the maximum payout limit. |
+| Position Data | Used for protection pricing, position verification, and settlement when needed. |
+| Protection Quote | The Pricer calculates and signs the quote. The Worker API returns the quote with an unsigned transaction if preparation succeeds, or rejection details if simulation fails. |
+| Purchase Transaction | The trader signs the transaction through their wallet. The Worker API submits the signed transaction to Stellar Testnet. |
+| Premium and Fee | The trader pays the premium to the Protection Vault. The fee is distributed to the Vault Owner and Treasury according to the vault configuration. |
+| Protection State | The Worker API reads protection data from the Protection Vault. |
+| Settlement | The Keeper monitors protection expiry and position states to trigger settlement. The Protection Vault reads position and oracle data as needed and executes settlement. |
+| Payout | The Protection Vault transfers tUSDC to the trader's account if a payout is due, subject to the maximum payout limit. |
 
-The TOSBI Worker communicates with smart contracts through Stellar RPC, which is omitted from the diagram.
+The TOSBI Worker accesses smart contracts through Stellar RPC, which is not shown in the diagram.
 
 ### 2.5. System Boundaries
 
