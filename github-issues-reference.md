@@ -4,8 +4,8 @@
 
 ## 1. Nguồn và cách sử dụng
 
-- Nguồn: 3 ảnh chụp GitHub Issues do người dùng cung cấp ngày 2026-12-15: `IMG_0218.png` (Issue #37), `IMG_0219.png` và `IMG_0220.png` (Issue #38).
-- Cả hai issue hiển thị trạng thái Backlog trong ảnh. Issue #38 có ghi chú Draft: được viết trước khi tài liệu SOW3 được chốt.
+- Nguồn: 4 ảnh chụp GitHub Issues do người dùng cung cấp ngày 2026-12-15: `IMG_0218.png` (Issue #37), `IMG_0219.png` và `IMG_0220.png` (Issue #38), `IMG_0221.png` (Issue #22).
+- Cả ba issue hiển thị trạng thái Backlog trong ảnh. Issue #38 có ghi chú Draft: được viết trước khi tài liệu SOW3 được chốt.
 - Chưa xác minh trực tiếp URL/repository chứa issue gốc, comments, lịch sử thay đổi hoặc trạng thái hiện tại qua GitHub.
 - Khi làm việc với PerpDEX Integration, đọc file này cùng [AGENTS.md](AGENTS.md), [perpdex-integration-plan.md](perpdex-integration-plan.md), [perpdex-testnet-integration-guide.md](perpdex-testnet-integration-guide.md), TDD, SOW chính thức và live source code.
 - Nội dung dưới đây ghi lại requirements từ ảnh; không phải bằng chứng đã merge, test, deploy hoặc freeze interface. Nếu issue gốc thay đổi hoặc nguồn mâu thuẫn, xác minh lại và hỏi người dùng.
@@ -106,22 +106,55 @@ Viết failing test cho từng rule trong `contracts/protection/src/test/early.r
 
 Chưa có bằng chứng trong ảnh rằng các điều kiện này đã đạt.
 
-## 4. Lưu ý khi áp dụng vào Testnet Integration Guide
+## 4. Issue #22 — Decision: launch partner and how it exposes positions (D-7)
 
-Phần này ghi lại phạm vi làm việc đã được người dùng cung cấp cho session Mục 2, không phải requirements bổ sung của Issue #37/#38.
+### Description
+
+TOSBI chỉ đọc positions thông qua `get_position(position_id) -> Position`. Launch partner phải implement interface này trong contract của mình hoặc deploy adapter contract đọc state của PerpDEX và trả về cùng cấu trúc `Position`. Cần chọn partner và phương án tích hợp; phần còn lại của Sprint 3 phụ thuộc vào quyết định này.
+
+- Nguồn: ảnh `IMG_0221.png` do người dùng cung cấp.
+- Status: Backlog (theo ảnh).
+- Week: 1 of Sprint 3.
+- Depends on: none.
+- TDD references: `smart-contract.md#perpdex-interface-position-adapter`, `sow3-mainnet.md#partner-conformance-suite-24`.
+
+### Guideline
+
+- Option A (native): partner bổ sung `get_position` với field names và enum numbers chính xác. Phạm vi audit nhỏ nhất.
+- Option B (adapter): một contract nhỏ do partner sở hữu ánh xạ storage của PerpDEX sang `Position`. Phạm vi audit lớn hơn; adapter cũng phải thiết lập `close_price` và `close_ts` chính xác khi position kết thúc.
+
+### Requirements chung cho cả hai phương án
+
+- Asset symbols của partner phải khớp với các assets được enable trong vault.
+- Sizes và prices sử dụng 7 decimals.
+- Có field `open_ts`.
+- Partial close làm giảm `size`.
+
+### Thông tin cần ghi nhận tại D-7
+
+- Launch partner.
+- Integration option (native hoặc adapter).
+- Testnet contract ID của partner.
+- Contact phụ trách các câu hỏi về tích hợp.
+
+Ảnh chưa xác nhận partner hoặc phương án nào đã được chọn, chưa cung cấp testnet contract ID hoặc contact, và chưa cho thấy D-7 đã hoàn thành. Không suy ra quyết định hoặc trạng thái implementation từ requirements trong ảnh.
+
+## 5. Lưu ý khi áp dụng vào Testnet Integration Guide
+
+Phần này ghi lại phạm vi làm việc đã được người dùng cung cấp cho session Mục 2, không phải requirements bổ sung của Issue #22/#37/#38.
 
 - SOW2 chính thức loại Early Settlement khỏi scope ban đầu và xếp tính năng này vào Instaward 3. Tuy nhiên, Mục 1 — Overview đã được duyệt trên branch `main` của `PotTy000/TOSBI-Integration` tại commit `75c068a`, trong đó Early Settlement thuộc phạm vi Testnet Integration Guide.
 - Issue #37 hướng đến Mainnet integration plan. Không mặc định toàn bộ Mainnet/SOW3 architecture áp dụng cho Testnet.
 - Issue #38 là yêu cầu thay đổi settlement rules, không phải mô tả implementation đã hoàn thành. Không suy diễn partial reduce behavior hoặc các chi tiết settlement chưa xác nhận.
-- Issue #22 quyết định integration option; nội dung gốc chưa được cung cấp trong các ảnh này. Không mặc định native interface hoặc separate adapter contract đã được lựa chọn.
+- Issue #22 xác nhận hai integration options (native hoặc adapter) cùng các requirements chung. Chưa có bằng chứng về lựa chọn cuối cùng tại D-7. Mô tả Position Interface trung lập trong kiến trúc; không mặc định native interface hoặc separate adapter contract đã được lựa chọn.
 - Interface v1 chỉ được coi là frozen khi có bằng chứng sign-off và đáp ứng các điều kiện liên quan của Issue #37/#38.
 - Với Mục 2 — Integration Architecture, chỉ trình bày components, integration points, high-level data flow và system boundaries đã được xác minh; không tự chuyển sang mô tả thuật toán, function signatures hay settlement rules chi tiết.
 
-## 5. Các issue liên quan cần bổ sung khi có nguồn
+## 6. Trạng thái nguồn của các issue liên quan
 
 | Issue | Nội dung được tham chiếu | Trạng thái xác minh |
 | --- | --- | --- |
-| #22 | Decision D-7: launch partner và phương án expose positions | Chỉ có tên và dependency trong Issue #37 |
+| #22 | Decision D-7: launch partner và phương án expose positions | Description và Guideline đã ghi lại từ `IMG_0221.png`; chưa kiểm tra live issue hoặc quyết định D-7 |
 | #23 | Pre-mainnet hardening review và tagged release; upgrade rule | Chỉ có tham chiếu trong Issue #38 |
 | #37 | Partner PerpDEX technical integration plan | Nội dung trong ảnh đã ghi lại; chưa kiểm tra live issue |
 | #38 | Settlement rules for real partner positions | Nội dung trong ảnh đã ghi lại; chưa kiểm tra live issue |
