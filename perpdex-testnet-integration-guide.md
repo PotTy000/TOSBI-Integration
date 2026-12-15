@@ -2,14 +2,31 @@
 
 > Trạng thái: Bản nháp cấu trúc (tiếng Việt), chờ phê duyệt. Mục tiêu và nội dung chính dưới đây định hướng việc viết từng chương, không phải các thông số hay cam kết kỹ thuật đã được xác minh.
 
-## 1. Tổng quan (Overview)
+## 1. Overview
 
-**Mục tiêu:** Giúp đối tác hiểu TOSBI là gì, giá trị của việc tích hợp và phạm vi tài liệu.
+### 1.1. Introduction to TOSBI
 
-**Nội dung chính:**
-- Giới thiệu TOSBI và position protection.
-- Mục đích và đối tượng sử dụng tài liệu.
-- Phạm vi tích hợp trên Stellar Testnet và các giới hạn hỗ trợ.
+TOSBI is a position protection layer for PerpDEXs on Stellar. Traders can purchase protection for their long or short positions to reduce losses from adverse price movements within predefined coverage limits.
+
+Integrating TOSBI allows PerpDEXs to offer position protection directly through their trading interfaces without developing their own protection system.
+
+### 1.2. Purpose of This Guide
+
+This guide provides PerpDEX partners with the technical information needed to assess compatibility, integrate TOSBI, and test and verify the integration on Stellar Testnet.
+
+### 1.3. Integration Scope
+
+The integration covers the following capabilities:
+
+- Position verification.
+- Protection quotes and purchases for long and short positions.
+- Protection status tracking.
+- Settlement at expiry.
+- Early settlement.
+- Automated settlement through the keeper.
+- Payouts in tUSDC, subject to maximum payout limits.
+
+This guide covers Stellar Testnet only.
 
 ## 2. Kiến trúc tích hợp (Integration Architecture)
 
