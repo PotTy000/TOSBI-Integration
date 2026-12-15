@@ -249,8 +249,9 @@ The TOSBI Worker accesses smart contracts through Stellar RPC, which is not show
 - Run end-to-end tests covering the full protection lifecycle.
 - Review test results, record on-chain transaction evidence, and confirm that the integration works as expected.
 
-## 4. Yêu cầu tích hợp (Integration Requirements)
+## 4. Integration Requirements
 
+<!--
 **Mục tiêu:** Giúp đối tác đánh giá khả năng tương thích và chuẩn bị các điều kiện cần thiết trước khi tích hợp.
 
 **Nội dung chính:**
@@ -258,6 +259,16 @@ The TOSBI Worker accesses smart contracts through Stellar RPC, which is not show
 - Yêu cầu tương thích của position contract, dữ liệu và tài sản hỗ trợ.
 - Các phương án kết nối Position Interface được xác nhận hỗ trợ.
 - Thông tin kỹ thuật đối tác cần cung cấp và các điều kiện cấu hình hoặc cấp quyền cần thiết.
+-->
+
+### 4.1. Testnet Environment and Resources
+
+- **Testnet environment:** PerpDEX contracts must be deployed on Stellar Testnet, with a trading interface available for integration and testing.
+- **Testnet accounts:** Accounts must have enough testnet XLM to cover transaction fees and meet minimum balance requirements.
+- **tUSDC:** Traders must have a trustline to the tUSDC asset used by TOSBI and enough tUSDC to pay the premium and fee. Payouts use the same asset.
+- **Protection capital:** The Protection Vault must have enough available capital to reserve the maximum payouts for test protections. TOSBI and PerpDEX must agree on the source and amount of capital for testing.
+
+Testnet XLM is available through Stellar Friendbot and test tUSDC through the TOSBI faucet.
 
 ## 5. Giao diện kỹ thuật (Technical Interfaces)
 
