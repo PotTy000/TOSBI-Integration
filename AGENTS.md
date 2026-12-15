@@ -99,7 +99,7 @@ Giữ một checkpoint ngắn trong Section 8 hoặc review-report.md: section, 
 - Cấu trúc 7 section và hướng viết mới: người dùng đã đồng ý lưu làm quy tắc biên soạn.
 - Đã viết và self-review 7/7 section, Final Cross-section Review và Final Editorial Review. Bản tiếng Anh chờ người dùng duyệt.
 - Baseline sow2-implementation@8329542ff8bd2cf49f702d80b8898d7d407aa7c8. Xem [review report](review-report.md) và [D2–D4](unresolved-decisions.md).
-- D1 đã chốt theo SOW2. Khi Open và size còn dưới qty trước expiry, settle sớm toàn bộ gói. Guide áp dụng chung cho PerpDEX.
+- D1 đã chốt theo implementation baseline: khi position vẫn Open, size < qty và settle_early thực thi trước expiry, settlement toàn bộ gói; nếu thực thi từ expiry trở đi thì normal expiry settlement. Guide áp dụng chung cho PerpDEX.
 - Đã kiểm tra API demo và RPC network ngày 15/12/2026. Tiếp theo xác minh WASM, cấu hình partner, CI và các quy tắc settlement còn mở trước khi bật real positions.
 - Independent review R1: đã duyệt phương án A; technical integration, compatibility checks, UI/API integration và controlled Testnet testing trong môi trường cô lập được bắt đầu theo baseline SOW2. Acceptance/enablement cho trader ngoài controlled tests vẫn cần settlement safeguards và deployment verification. R2–R8 còn mở; tiếp theo R2 (API schemas).
 - Independent review R2: đã duyệt schema cho 7 core API, supporting actions trình bày ngắn, không mở rộng internal/mock APIs. Tiếp theo R3 (architecture); R4/R7 có phần overlap với R2 nhưng chưa đóng.
@@ -108,3 +108,4 @@ Giữ một checkpoint ngắn trong Section 8 hoặc review-report.md: section, 
 - Independent review R5: đã duyệt và lưu giới hạn Keeper theo reference source (tối đa 10 records và 1 settlement attempt mỗi scheduled run), đồng bộ mục tiêu 5 phút trong Section 6. Không thay đổi implementation, không cam kết throughput. R1–R5 đã lưu; tiếp theo R6 (Activation Delay).
 - Independent review R6: đã duyệt và lưu cách mô tả Activation Delay: status Active ngay khi mua, early settlement dùng reference timestamp trước t_active thì payout bằng 0. Đồng bộ Section 5–6; không thêm status hoặc sửa business logic. R1–R6 đã lưu; tiếp theo R7 (technical limitations).
 - Independent review R7: đã duyệt đóng finding vì Section 5 đã mô tả volatility table reference và Pricer validation/fallback từ R2. Giữ nguyên guide, chỉ cập nhật review report/handoff. R1–R7 đã lưu; tiếp theo R8 (Final Editorial Review).
+- Cross-section review C1: đã duyệt và lưu phân biệt thời điểm reduction với thời điểm settlement thực thi, đồng bộ Section 5–6. C2–C8 và R8 còn mở; tiếp theo C2 (allowlist recheck).
