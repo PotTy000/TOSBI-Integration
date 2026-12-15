@@ -197,17 +197,24 @@ For a purchase, require SUCCESS and confirm the vault record. Store the returned
 
 ### Handle failures
 
-| Response | UI action |
-| --- | --- |
-| HTTP 200 with `rejected.name` and `rejected.needs` (additional signer addresses) | Stop. For AuthRequired check the source and required signers. Quote rejections omit the optional diagnostic `detail`. |
-| PositionTooNew, MarkMoved, QuoteExpired | Wait for minimum age or refresh the mark, then request fresh terms. |
-| AlreadyCovered, NonceUsed | Reconcile the previous purchase first. One active protection per PerpDEX and position ID. |
-| PositionUnavailable, PositionNotOpen or owner, asset, direction or size mismatch | Reload the position and check the mapping. |
-| InsufficientCapital, WalletCapExceeded, UtilizationCap, ConcentrationCap | Explain which limit blocked the purchase. Reduce requested cover or wait for capacity. |
-| Paused, AssetDisabled, PerpdexNotAllowed | Disable purchase and confirm configuration with TOSBI. |
-| HTTP 400 with `error` | Check inputs, account funding, open status, notional and liquidity limits. |
-| HTTP 503 with `error` | Position, price or risk data may be unavailable. Respect any volatility pause and retry later. |
-| HTTP 500, unknown rejection or network error | Preserve diagnostics and reconcile any submitted transaction. Never show a purchase on HTTP status alone. |
+A successful HTTP response does not establish that a purchase succeeded. Distinguish validation and pricing errors, transaction preparation rejections, and execution receipts. HTTP errors can also occur during preparation or submission.
+
+| Stage | Response | UI action |
+| --- | --- | --- |
+| Pricing and validation | HTTP 400 with `error` | Check inputs, account funding, open status, duration, notional and liquidity limits. Correct the request before retrying. |
+| Pricing and validation | HTTP 503 with `error` | Position, vault, price or risk data may be unavailable. Respect any volatility pause and retry later. |
+| Transaction simulation | HTTP 200 with `rejected.name` and `rejected.needs` | Do not sign. For AuthRequired check the source and additional signer addresses. Purchase simulation rejections omit the optional diagnostic `detail`. |
+| Transaction simulation | PositionTooNew, MarkMoved, QuoteExpired | Wait for minimum age or refresh the mark and request fresh terms. |
+| Transaction simulation | AlreadyCovered, NonceUsed | Reconcile the previous purchase first. One active protection per PerpDEX and position ID. |
+| Transaction simulation | PositionUnavailable, PositionNotOpen or owner, asset, direction or size mismatch | Reload the position and check the mapping. |
+| Transaction simulation | InsufficientCapital, WalletCapExceeded, UtilizationCap, ConcentrationCap, AmountOutOfRange | Explain which limit blocked the purchase. Correct the requested cover or wait for capacity as appropriate. |
+| Transaction simulation | Paused, AssetDisabled, PerpdexNotAllowed | Disable purchase and confirm configuration with TOSBI. |
+| Transaction execution | `status: SUCCESS` | Verify the returned purchase ID and vault record as described above. |
+| Transaction execution | `status: FAILED` | Inspect the failed transaction through RPC. The receipt does not include a decoded contract error name. |
+| Transaction execution | `status: ERROR`, `TRY_AGAIN_LATER`, `NOT_FOUND` or an uncertain outcome | Do not mark the purchase successful. Reconcile by transaction hash before retrying as described above. |
+| Any stage | HTTP 500, unknown rejection or network error | Preserve diagnostics. Reconcile any submitted transaction before retrying. |
+
+For example, an already closed position can produce HTTP 400 during pricing, `PositionNotOpen` during purchase simulation, or a failed execution receipt if the position changes after simulation. A failed position read during pricing can produce HTTP 503; the vault maps a failed position read during purchase to `PositionUnavailable`. Direct read endpoints can also return a `rejected` object. See the receipt and response schemas above; do not assume every error carries a contract error name.
 
 ### Track and settle
 
