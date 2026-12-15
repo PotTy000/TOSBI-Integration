@@ -42,7 +42,7 @@ flowchart TB
 
 **Worker API.** TOSBI runs the HTTP API, Pricer and Keeper within the off-chain Worker. The API supplies the Pricer with position and vault data read through Stellar RPC. The Pricer signs the protection terms. The trading UI checks the unsigned transaction and obtains trader authorization from the wallet before submitting the signed transaction through the API. Keep private signing keys out of API requests.
 
-**Position Interface.** The PerpDEX owns the on-chain position records and any adapter. The Protection Vault reads the allowlisted contract directly on Soroban when checking purchases and during early settlement. The vault verifies signed terms, controls reserves and transfers tUSDC for premiums, fees and payouts through the token contract.
+**Position Interface.** The PerpDEX owns the on-chain position records and any adapter. The Protection Vault verifies that the PerpDEX contract is allowlisted at purchase. During early settlement, it reads the position from the PerpDEX contract recorded in the protection. The vault verifies signed terms, controls reserves and transfers tUSDC for premiums, fees and payouts through the token contract.
 
 **Settlement.** The Keeper reads protection records and, before expiry, position data through Stellar RPC to decide whether to submit a settlement transaction. The Protection Vault calculates the payout. Anyone can submit an eligible settlement transaction; the Keeper has no exclusive settlement authority.
 
