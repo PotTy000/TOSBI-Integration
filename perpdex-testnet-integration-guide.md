@@ -32,12 +32,10 @@ This guide covers Stellar Testnet only.
 
 ### 2.1. Architecture Overview
 
-TOSBI integrates with PerpDEXs through two integration points:
+TOSBI integrates with PerpDEXs on Stellar Testnet through two interfaces:
 
-- **Worker API (off-chain):** Connects the PerpDEX trading interface to TOSBI's protection services.
-- **Position Interface (on-chain):** Allows TOSBI to read position data from the PerpDEX.
-
-The architecture consists of off-chain components and smart contracts on Stellar Testnet. The Protection Vault manages protection, settlement, and payouts.
+- Worker API (off-chain): Connects the PerpDEX trading interface to TOSBI.
+- Position Interface (on-chain): Allows TOSBI to read position data.
 
 ```mermaid
 flowchart TB
@@ -58,7 +56,7 @@ flowchart TB
 
     subgraph ON["Stellar Testnet (On-chain)"]
         subgraph PDX["PerpDEX"]
-            Position["Position Contract<br/>Position Interface"]
+            Position["Position Interface"]
         end
 
         subgraph TOSBI["TOSBI"]
@@ -80,14 +78,14 @@ flowchart TB
     RPC --> Position
     RPC --> Vault
 
-    Vault -->|"Position Interface"| Position
+    Vault --> Position
     Vault --> Oracle
     Vault --> Token
 ```
 
 *Figure 1. PerpDEX and TOSBI integration architecture on Stellar Testnet.*
 
-The Position Interface provides read access to PerpDEX position data and does not require a separate smart contract.
+PerpDEX can implement the Position Interface in its own contract or in a separate adapter contract it owns.
 
 ### 2.2. Architecture Components
 
