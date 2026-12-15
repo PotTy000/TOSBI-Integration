@@ -12,3 +12,4 @@ Gate order is accuracy, completeness, clarity, consistency, relevance, safety di
 | --- | --- | --- |
 | 1 · SOW2 deliverables 1–3, T/architecture.md components, V/lib.rs buy and settle, pricer/scripts/e2e.ts, #32/#38 | P P P P P P P | Minor · “independently” obscured price inputs. Named oracle and position data. Checked mock scope and capped payout. |
 | 2 · T/architecture.md lifecycle, T/keeper.md loop, W/worker.ts, keeper.ts, V/lib.rs, #22 | P P P P P P P | Major · Keeper arrow could imply privileged settlement. Verified both methods lack caller restriction and made permissionless execution explicit. |
+| 3 · W/service.ts, worker.ts state, pricer/scripts/e2e.ts trust, T/deployment.md, #22/#37 | P B P P P P B | Major · Wallet funding alone missed owner binding and locked funds. Rechecked trader = pos.owner and capital minus locked. Partner, funding and environment pending (D2–D3). |
