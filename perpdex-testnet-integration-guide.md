@@ -296,6 +296,19 @@ Both options must meet the compatibility requirements in Section 4.2 and the int
 
 TOSBI and PerpDEX must agree on the integration option before configuring the connection.
 
+### 4.4. Worker API and Wallet Compatibility
+
+- **API connectivity:** The PerpDEX trading interface must support HTTP requests to the TOSBI Worker API and handle JSON responses.
+- **Protection interface:** Traders must be able to select a position, enter protection parameters, and view the premium, fee, maximum payout, and quote expiry before purchasing protection.
+- **Wallet compatibility:** The trader's wallet must support Stellar Testnet and sign the transaction XDR returned by the Worker API. The signing account must match the position owner.
+- **Transaction submission:** The trading interface must submit signed transaction XDR to the Worker API and handle transaction results.
+- **Protection tracking:** The trading interface must display protection status, expiry, payout, and settlement transaction links when available.
+- **Error handling:** The trading interface must handle API errors, transaction rejections, expired quotes, and wallet signing errors.
+
+Direct browser requests to the Worker API from a different origin require cross-origin support.
+
+PerpDEX can use Freighter or another compatible wallet.
+
 ## 5. Giao diện kỹ thuật (Technical Interfaces)
 
 **Mục tiêu:** Cung cấp đủ technical context để Developer và AI Coding Agent triển khai kết nối chính xác.
