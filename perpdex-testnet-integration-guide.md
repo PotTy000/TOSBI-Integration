@@ -272,12 +272,12 @@ Testnet XLM is available through Stellar Friendbot and test tUSDC through the TO
 
 ### 4.2. Position Interface Compatibility
 
-- **Position access:** TOSBI must be able to read on-chain position data without modifying the position. Position data must remain accessible after closure or liquidation for settlement.
-- **Position ID:** Each position must have a unique ID within the Position Interface and follow the ID format required by TOSBI. Unknown position IDs must return an error.
+- **Position access:** TOSBI must be able to read on-chain position data without modifying the position. Position data must be readable without trader authorization. Position data must remain accessible after closure or liquidation for settlement.
+- **Position ID:** Each position must have a unique ID within the Position Interface and follow the ID format required by TOSBI. Requests for unknown position IDs must fail.
 - **Position ownership:** The position owner must be the trader account authorized to purchase protection.
 - **Supported assets:** Asset symbols must match those supported by TOSBI and enabled in the Protection Vault. The current implementation supports XLM, BTC, and ETH.
 - **Position data:** The interface must provide the correct direction (LONG or SHORT), size, entry price, mark price, and opening timestamp. The mark price must be kept up to date while the position is open.
-- **Position lifecycle:** The interface must report the correct position status (Open, Closed, or Liquidated). A partial close must reduce the position size. When a position is closed or liquidated, the status, close price, and close timestamp must be updated in the same transaction.
+- **Position lifecycle:** The interface must report the correct position status (Open, Closed, or Liquidated). A partial close must reduce the position size and keep the status Open. When a position is closed or liquidated, the status, close price, and close timestamp must be updated in the same transaction. A Closed or Liquidated position must not return to Open.
 
 Position data must follow the structure, data types, and units defined in Section 5.
 
@@ -300,7 +300,7 @@ TOSBI and PerpDEX must agree on the integration option before configuring the co
 
 - **API connectivity:** The PerpDEX trading interface must support HTTP requests to the TOSBI Worker API and handle JSON responses.
 - **Protection interface:** Traders must be able to select a position, enter protection parameters, and view the premium, fee, maximum payout, and quote expiry before purchasing protection.
-- **Wallet compatibility:** The trader's wallet must support Stellar Testnet and sign the transaction XDR returned by the Worker API. The signing account must match the position owner. The purchase transaction must not require authorization from an address other than the trader's source account.
+- **Wallet compatibility:** The trader's wallet must support Stellar Testnet and sign the transaction XDR returned by the Worker API. The trader must use a Stellar account with a G-address. The signing account must match the position owner. The purchase transaction must not require authorization from an address other than the trader's source account.
 - **Transaction submission:** The trading interface must submit signed transaction XDR to the Worker API and handle transaction results.
 - **Protection tracking:** The trading interface must display protection status, expiry, payout, and settlement transaction links when available.
 - **Error handling:** The trading interface must handle API errors, transaction rejections, expired quotes, and wallet signing errors.
