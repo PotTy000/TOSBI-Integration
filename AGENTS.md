@@ -4,6 +4,7 @@
 
 - Đọc lại toàn bộ `AGENTS.md` từ repository `PotTy000/TOSBI-Integration` trên branch làm việc hiện tại trước khi phân tích, trả lời, đề xuất hoặc chỉnh sửa bất kỳ nội dung nào liên quan đến công việc tích hợp TOSBI.
 - Không dựa vào bản ghi nhớ hoặc bản sao cũ thay cho quy tắc hiện hành trong repo.
+- Đọc [github-issues-reference.md](github-issues-reference.md) trước khi thực hiện các task tích hợp liên quan đến GitHub Issues; dùng nội dung đã ghi lại làm nguồn tham chiếu khi chưa truy cập được issue gốc. Không coi ghi chú là bằng chứng về trạng thái live hoặc implementation đã hoàn thành.
 - Nếu không truy cập được file, báo rõ cho người dùng; không tự suy diễn quy tắc.
 
 ## 1. Mục tiêu
@@ -26,6 +27,7 @@ Cung cấp đầy đủ technical context để đối tác PerpDEX đánh giá 
 | [perpdex-testnet-integration-guide.md](perpdex-testnet-integration-guide.md) | Bản nháp chưa được phê duyệt |
 | [TOSBI-PROJECT/tosbi](https://github.com/TOSBI-PROJECT/tosbi) | Source code thực tế |
 | GitHub Issues | Quy định và yêu cầu kỹ thuật |
+| [github-issues-reference.md](github-issues-reference.md) | Ghi chú requirements, dependencies và acceptance criteria của các GitHub Issues đã được cung cấp (#37, #38); đối chiếu issue gốc khi truy cập được |
 | `tosbi-tdd-main.zip` | Technical Design Document |
 | `Instaward_SOW2_TOSBI` | Phạm vi và yêu cầu chính thức SOW2 |
 | Testnet deployment | Kiểm chứng hoạt động thực tế |
