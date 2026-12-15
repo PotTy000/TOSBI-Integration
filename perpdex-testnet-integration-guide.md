@@ -116,6 +116,36 @@ The HTTP API, Pricer, and Keeper run within the TOSBI Worker. Traders sign their
 
 The Protection Vault executes settlement and calculates payouts. The Keeper triggers settlement without determining the payout amount.
 
+### 2.3. Integration Points
+
+TOSBI and PerpDEX connect through the Worker API and Position Interface.
+
+| Integration Point | Provider | Consumer |
+|---|---|---|
+| Worker API | TOSBI | PerpDEX Trading Interface |
+| Position Interface | PerpDEX | TOSBI Worker, Protection Vault |
+
+#### Worker API (Off-chain)
+
+The PerpDEX Trading Interface uses the Worker API to:
+
+- Request protection quotes.
+- Receive unsigned protection purchase transactions.
+- Submit transactions signed by traders.
+- Query transaction status and protection data.
+
+#### Position Interface (On-chain)
+
+The Position Interface provides access to PerpDEX position data on Stellar Testnet.
+
+| Component | Purpose |
+|---|---|
+| TOSBI Pricer | Reads position data for protection pricing. |
+| TOSBI Protection Vault | Verifies positions during protection purchases and reads position data for early settlement. |
+| TOSBI Keeper | Monitors position states for settlement. |
+
+The TOSBI Worker reads position data through Stellar RPC. The Protection Vault reads position data through contract-to-contract calls.
+
 ## 3. Trách nhiệm hai bên (Responsibilities)
 
 **Mục tiêu:** Xác định rõ TOSBI cung cấp những gì và PerpDEX cần thực hiện những gì.
