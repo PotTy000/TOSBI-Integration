@@ -42,3 +42,35 @@ Before connecting the trading UI, agree on a Testnet environment and record the 
 | Trading UI | Use a funded Stellar Testnet account with XLM for fees and reserves, a wallet that signs transaction XDR for that network, and a trustline to the confirmed tUSDC issuer. Connect the position owner’s account. It needs enough tUSDC for premium and fee. |
 
 Test connectivity from the actual UI origin. The Worker returns JSON without explicit CORS headers. Use a same-origin route or a reviewed server relay if direct browser requests fail.
+
+## 4. Position Interface
+
+Native contracts and adapters must expose the same read-only Soroban interface. The caller supplies one argument. Soroban supplies `Env`.
+
+```rust
+fn get_position(env: Env, position_id: BytesN<32>) -> Position;
+```
+
+Use a stable 32-byte ID unique within the contract. Preserve leading zeros. Send 64 lowercase hexadecimal characters over HTTP without a prefix. Do not reuse an ID when a trader reopens a position.
+
+| Position field | Soroban type | Meaning |
+| --- | --- | --- |
+| `owner` | Address | Trader account that authorizes the purchase |
+| `asset` | Symbol | Exact enabled symbol, including case |
+| `direction` | Direction (u32) | Long = 0, Short = 1 |
+| `size` | i128 | Remaining open quantity in asset units |
+| `entry_price` | i128 | Trade entry price |
+| `mark_price` | i128 | Current positive mark while open |
+| `status` | PositionStatus (u32) | Open = 0, Closed = 1, Liquidated = 2 |
+| `open_ts` | u64 | Opening time |
+| `close_price` | `Option<i128>` | Execution price at close or liquidation |
+| `close_ts` | `Option<u64>` | Time of close or liquidation |
+
+Use exact field names and numeric enum values. Times are Unix seconds. Scale quantities and tUSDC prices per asset unit by 10,000,000. For example, 1.25 XLM at 0.12 tUSDC gives `size = 12500000` and `mark_price = 1200000`. Use integer arithmetic.
+
+- On open, set a positive size and both close fields to `None`. Refresh the mark from the price feed on reads.
+- On partial reduction, keep Open and report the smaller positive remaining size. Preserve the original owner, asset, direction and opening time.
+- On close or liquidation, write the terminal status and both `Some` values atomically. Keep the record readable through settlement.
+- Fail for unknown IDs. The vault maps a failed read to `PositionUnavailable` at purchase and `NotClosed` during early settlement.
+
+At purchase the vault requires Open, matching owner, asset and direction, `size >= qty` and ledger time at least `open_ts + min_position_age`. The absolute mark change times 10,000 must be at most `p_start × mark_tol_bps`. Here `p_start` is the partner mark at quote time. See Section 5 for the consequences of reducing below `qty`. The vault does not independently validate the starting mark against Reflector.
