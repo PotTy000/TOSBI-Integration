@@ -242,7 +242,12 @@ The TOSBI Worker accesses smart contracts through Stellar RPC, which is not show
 
 ### 3.3. Shared Responsibilities
 
-- Các công việc cần hai bên phối hợp.
+- Check compatibility between TOSBI and PerpDEX.
+- Agree on how to implement the Position Interface.
+- Agree on supported assets, connection settings, and Testnet resources.
+- Share technical details and resolve integration issues together.
+- Run end-to-end tests covering the full protection lifecycle.
+- Review test results, record on-chain transaction evidence, and confirm that the integration works as expected.
 
 ## 4. Yêu cầu tích hợp (Integration Requirements)
 
