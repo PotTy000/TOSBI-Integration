@@ -1,6 +1,22 @@
 # GitHub Issues — TOSBI Integration Reference
 
-Nguồn duy nhất của bản ghi này: 16 ảnh GitHub Issues do người dùng cung cấp ngày 2026-12-15 (IMG_0231.png–IMG_0246.png). Đây là requirements ghi nhận từ ảnh, không phải xác nhận implementation, deployment hoặc trạng thái live. Các issue hiển thị Backlog, Draft và milestone Sprint 3 (SOW 3); phạm vi cần được xác nhận trước khi áp dụng.
+Nguồn duy nhất của bản ghi này: 21 ảnh GitHub Issues do người dùng cung cấp ngày 2026-12-15 (IMG_0231.png–IMG_0246.png, IMG_0250.png–IMG_0253.png và IMG_0255.png). Đây là requirements ghi nhận từ ảnh, không phải xác nhận implementation, deployment hoặc trạng thái live. Các issue hiển thị Backlog, Draft và milestone Sprint 3 (SOW 3); phạm vi cần được xác nhận trước khi áp dụng.
+
+## Issue #21 — Decision: guarded launch limits for a pre-audit mainnet (D-6)
+
+- Nguồn: IMG_0253.png, IMG_0255.png.
+- Labels: contract, decision, draft.
+- Week: 1 of Sprint 3. Depends on: none.
+- TDD: `sow3-mainnet.md#mainnet-readiness-plan-sow-section-8`, `smart-contract.md#parameters`, `decisions-and-risks.md`.
+
+SOW3 đưa TOSBI lên mainnet, còn security audit thuộc Build Award sau đó. Trước audit, mức tiền tối đa có thể mất do contract bug phải nhỏ và được biết trước. Cần quyết định và ghi lại launch parameters.
+
+- Thống nhất pool size do partner cấp vốn; `a_max` và `wallet_cap_max`; giá trị thực tế của `util_cap_bps`, `side_cap_bps` và `asset_cap_bps` (issue ghi testnet đang dùng 100% cho ba caps này); durations và assets được cung cấp khi launch (ít hơn thì an toàn hơn, có thể bắt đầu với một asset); `record_cap_bps` và minimum record count cho short cover (D-5).
+- Biểu diễn worst case bằng USDC: tổng payout lớn nhất vault có thể đồng thời phải trả, theo ký hiệu của issue là `min(pool, caps)`; ghi con số vào quyết định.
+- Thay đổi parameters sau launch qua `Change::Params` với timelock 300 giây; bắt đầu với giới hạn chặt, sau đó mở rộng.
+- Ghi các giá trị vào `docs/decisions-and-risks.md` (D-6) và parameter table tại `docs/sow3-mainnet.md`.
+
+Ảnh không xác nhận D-6 đã được chốt hay các giá trị đã được deploy. Ký hiệu worst case và thông tin testnet trong issue không phải công thức implementation hay runtime configuration đã được kiểm chứng. Đây là quyết định về pre-audit mainnet, không mặc định áp dụng cho testnet.
 
 ## Issue #22 — Decision: launch partner and how it exposes positions (D-7)
 
@@ -110,7 +126,7 @@ Tích hợp quote/buy/status flow qua SDK trong trading interface của partner,
 - Labels: decision, draft.
 - Plan: `docs/perpdex-integration-plan.md`.
 - Owners to confirm: marcgessies và kent872 (chat handles); bổ sung GitHub logins khi vào org.
-- Dependencies: #22 (partner/integration option) và #38 (settlement rules). Nội dung chi tiết của #38 không nằm trong 16 ảnh của bản ghi này.
+- Dependencies: #22 (partner/integration option) và #38 (settlement rules). Xem mục Issue #38 bên dưới.
 
 Review, complete và own technical plan cho tích hợp một partner PerpDEX trên Stellar mainnet: phân công hai bên, interface v1, settlement rules cần sửa trước tích hợp, phases/exit criteria, E2E scenarios và questions for the partner.
 
@@ -121,3 +137,35 @@ Review, complete và own technical plan cho tích hợp một partner PerpDEX tr
 - [ ] Sign off bằng comment tại issue này, sau đó freeze interface v1 (không thay field/rule nếu không có version mới).
 
 Các checkbox chưa được đánh dấu trong ảnh.
+
+## Issue #38 — Contract: settlement rules for real partner positions (review H-1, M-1, M-2)
+
+- Nguồn: IMG_0250.png, IMG_0251.png, IMG_0252.png.
+- Labels: contract, draft.
+- Week: before Sprint 3 phase 2. Depends on: none.
+- TDD: `perpdex-integration-plan.md` (settlement rules), `smart-contract.md` (early settlement).
+- Proofs of concept: P1–P3 và P8 từ December security review.
+
+December security review phát hiện early settlement và close handling có thể cho phép trader hoặc partner contract chọn mức giá có lợi khi dùng real positions. Các rules này định nghĩa cách TOSBI hiểu partner position; phải sửa và test trước khi freeze interface v1 và trước khi partner triển khai dựa trên interface này.
+
+### Guideline — tests first
+
+Viết failing test cho từng rule tại `contracts/protection/src/test/early.rs` hoặc `settle.rs` trước, sau đó sửa `lib.rs`.
+
+1. **Partial reduce:** tại `lib.rs`, `settle_early`, nhánh `reduced`, một lần reduce 1 stroop không được payout toàn bộ cover theo spot price. Chọn một phương án cùng lead: bỏ qua reductions khi `size >= qty`, hoặc settle `qty - size` pro rata và giữ phần còn lại active. Test: reduce 1 stroop tại dip và assert không full payout. Ảnh chưa xác nhận phương án được chọn; không suy diễn behavior ngoài điều kiện ghi trong issue.
+2. **Closed before expiry, settled after:** `settle` đọc position bằng `try_get_position`; nếu `close_ts < t_expire` thì dùng close path. Nếu đọc thất bại, giữ expiry TWAP để lỗi PerpDEX không thể chặn settlement.
+3. **Close price:** dùng `oracle::twap(..., end = close_ts, window)`; chỉ chấp nhận PerpDEX `close_price` nếu nằm trong `close_tol_bps` so với TWAP đó; không fallback sang `lastprice` trong close path.
+4. **Bounds:** yêu cầu `t_mint < close_ts <= now`; kiểm tra lại owner, asset và direction; bỏ qua close data từ PerpDEX không còn được allowlist.
+5. **Start price vs oracle:** trong `buy_protection`, yêu cầu `|p_start - oracle price| <= mark_tol_bps` (ký hiệu nguyên văn trong issue), đọc last record của Reflector và kiểm tra timestamp để partner mark cao hơn Reflector không tạo instant value. Normalization theo bps và timestamp validation cụ thể chưa được xác nhận trong ảnh.
+
+- Thêm error codes mới sau 34; bổ sung vào `ERRORS` tại `pricer/src/chain.ts` theo cùng thứ tự.
+- Vì thay đổi behavior của deployed vault, triển khai qua timelocked `Upgrade`, chỉ thêm field kiểu `Option` vào stored structs (tham chiếu upgrade rule của #23).
+- Cập nhật `docs/smart-contract.md` và integration plan trong cùng PR.
+
+### Definition of Done
+
+- New tests pass.
+- Full test suite passes in CI.
+- Testnet vault chạy WASM mới.
+
+Ảnh không xác nhận implementation, tests, deployment hoặc việc chọn partial reduce rule đã hoàn thành. Nội dung trên là requirements của issue Draft, không phải mô tả behavior hiện tại.
