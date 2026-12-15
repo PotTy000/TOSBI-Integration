@@ -165,3 +165,24 @@ These are expected results. Run controlled cases with the mock first. Test the p
 - Check the starting mark against a timestamp-validated Reflector record.
 
 For each run record the network, contract IDs, build, ledger, position and protection IDs, transaction hashes, events and before/after balances. Accept a scenario only when ledger evidence matches the expected state and amount.
+
+## 7. Testnet Configuration & References
+
+These are repository references. Confirm them with TOSBI before signing. The demo configuration points to the mock. Live endpoints, deployment versions and parameter values remain unverified.
+
+| Setting | Reference value |
+| --- | --- |
+| Demo and Worker base | [https://tosbi-demo.tosbi-protection.workers.dev](https://tosbi-demo.tosbi-protection.workers.dev) |
+| RPC | `https://soroban-testnet.stellar.org` |
+| Network passphrase | `Test SDF Network ; September 2015` |
+| Vault | `CALMXPG35NPERCSU3CAXJXKFC7MRRIRE6DJTKNJFC4ULS3S2QYKCDWGE` |
+| Mock PerpDEX | `CDOB3GIL3U76WUWXISDXKD3D5PRZGI5UJW2626UCTW6MJX5REAA5E3UQ` |
+| Reflector Oracle | `CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63` |
+| Test token | `tUSDC:GDOVFRRYEBASHQ5CU6WL37NJXV7TE2LREGQLN7RMEIIA2R3K7DUAZJNB` |
+| Token contract | `CAQ22CN647LQH7HV334WLJBCEJO43C5UJJ3ZBK3UY5WC3EJ3K33Y5F7W` |
+
+The Worker tracks XLM, BTC and ETH exposure. Confirm enabled symbols and available durations separately. Read `config.params` for `a_min`, `a_max`, wallet and exposure caps, `min_position_age`, `activation_delay`, `mark_tol_bps`, `close_tol_bps` and `stale_max`. The settlement window spans 300–1800 seconds in the source.
+
+Before partner testing, obtain the partner Worker URL and contract ID. Compare Section 5 state with direct vault reads and verify the deployed WASM hash against the reviewed build. Confirm the Section 6 regression results and a working Keeper before enabling purchases.
+
+Source references at the reviewed revision (repository access may be required) include the [Position Interface](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/contracts/protection/src/position.rs), [mock contract](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/contracts/mock-perpdex/src/lib.rs), [vault](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/contracts/protection/src/lib.rs), [Worker routes](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/pricer/src/worker.ts) and [E2E scenarios](https://github.com/TOSBI-PROJECT/tosbi/blob/8329542ff8bd2cf49f702d80b8898d7d407aa7c8/pricer/scripts/e2e.ts).
