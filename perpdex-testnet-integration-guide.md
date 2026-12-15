@@ -1092,6 +1092,366 @@ Wallet signing errors are handled by the wallet or trading interface.
 
 Successful simulation does not guarantee successful transaction execution.
 
+### 5.3. Protection Vault Interface
+
+#### 5.3.1. Contract Functions
+
+The Protection Vault provides contract functions for purchasing protection, retrieving protection data, and executing settlement.
+
+The following function signatures omit the Soroban execution environment (`Env`).
+
+**Protection Operations**
+
+| Function signature | Return type | Authorization | Description |
+|---|---|---|---|
+| `buy_protection(quote: Quote, sig: BytesN<64>)` | `Result<u64, Error>` | `quote.trader` | Validate the signed quote, position, and capital constraints, and create a protection record. |
+| `settle(id: u64)` | `Result<i128, Error>` | None | Execute expiry settlement and return the payout. |
+| `settle_early(id: u64)` | `Result<i128, Error>` | None | Execute early settlement when the required conditions are met. |
+
+`buy_protection` returns the protection ID upon successful execution.
+
+`settle` and `settle_early` return the payout as an `i128` value with 7 decimals.
+
+Settlement does not require authorization from the trader, Vault Owner, or Keeper at the contract level. The transaction source account must still sign the transaction and pay network fees.
+
+**Read Functions**
+
+| Function signature | Return type | Description |
+|---|---|---|
+| `protection(id: u64)` | `Option<Protection>` | Retrieve a protection record by ID. |
+| `state()` | `VaultState` | Retrieve Vault capital state. |
+| `config()` | `Config` | Retrieve contract configuration. |
+| `wallet_reserved(trader: Address)` | `i128` | Retrieve the trader's reserved exposure. |
+| `exposure(asset: Symbol, direction: Direction)` | `i128` | Retrieve reserved exposure by asset and direction. |
+| `next_id()` | `u64` | Retrieve the next protection ID. |
+| `paused()` | `bool` | Retrieve the Vault pause status. |
+
+Read functions do not require account authorization.
+
+Use the protection ID returned by a successful purchase transaction to retrieve the protection record. Do not predict the protection ID using `next_id()`.
+
+**Capital Operations**
+
+| Function signature | Return type | Authorization |
+|---|---|---|
+| `deposit_capital(from: Address, amount: i128)` | `Result<(), Error>` | `from` |
+| `withdraw_request(amount: i128)` | `Result<u64, Error>` | Vault Owner |
+| `withdraw_execute()` | `Result<i128, Error>` | Vault Owner |
+
+Capital operations provide and manage protection capital. These operations are not part of the trader protection purchase.
+
+Capital withdrawals are limited to capital that is not reserved or locked for existing Vault obligations.
+
+#### 5.3.2. Quote and Protection Data Structures
+
+Contract amounts, quantities, and prices use `i128` with 7 decimals. Timestamps and durations use `u64` and are measured in seconds. Basis point values use `u32`.
+
+**Quote**
+
+| Field | Soroban type | Description |
+|---|---|---|
+| `vault` | `Address` | Protection Vault contract address. |
+| `perpdex` | `Address` | Position Interface contract address. |
+| `position_id` | `BytesN<32>` | Covered position ID. |
+| `trader` | `Address` | Protection buyer. |
+| `asset` | `Symbol` | Underlying asset symbol. |
+| `direction` | `Direction` | Long or Short. |
+| `amount` | `i128` | Protected notional. |
+| `qty` | `i128` | Protected quantity. |
+| `p_start` | `i128` | Protection start price. |
+| `p_end` | `i128` | Protection floor or ceiling. |
+| `duration` | `u64` | Protection duration. |
+| `max_payout` | `i128` | Maximum payout. |
+| `premium` | `i128` | Protection premium. |
+| `fee` | `i128` | Protection fee. |
+| `vol_bps` | `u32` | Volatility used for quoting. |
+| `quoted_at` | `u64` | Quote creation timestamp. |
+| `expires_at` | `u64` | Quote expiration timestamp. |
+| `nonce` | `u64` | Single-use quote nonce. |
+
+The Pricer signs the canonical XDR representation of `Quote` using Ed25519. The signature uses `BytesN<64>` and is passed to `buy_protection` with the quote.
+
+Quote fields must remain unchanged after signing.
+
+The contract verifies the signature using the public key stored in `config.pricer`.
+
+**Protection**
+
+| Field | Soroban type | Description |
+|---|---|---|
+| `id` | `u64` | Protection ID. |
+| `trader` | `Address` | Protection buyer and payout recipient. |
+| `perpdex` | `Address` | Position Interface contract address. |
+| `position_id` | `BytesN<32>` | Covered position ID. |
+| `asset` | `Symbol` | Underlying asset symbol. |
+| `direction` | `Direction` | Long or Short. |
+| `qty` | `i128` | Protected quantity. |
+| `p_start` | `i128` | Protection start price. |
+| `p_end` | `i128` | Protection floor or ceiling. |
+| `max_payout` | `i128` | Maximum payout. |
+| `premium` | `i128` | Premium paid. |
+| `fee` | `i128` | Fee paid. |
+| `t_mint` | `u64` | Protection purchase timestamp. |
+| `t_active` | `u64` | Protection activation timestamp. |
+| `t_expire` | `u64` | Protection expiration timestamp. |
+| `window` | `u64` | Settlement TWAP window. |
+| `status` | `Status` | Protection status. |
+| `settle_price` | `i128` | Settlement price. |
+| `payout` | `i128` | Settlement payout. |
+
+`Direction` and `Status` use `u32` representations.
+
+| Enum | Value | Numeric representation |
+|---|---|---:|
+| `Direction` | `Long` | 0 |
+| `Direction` | `Short` | 1 |
+| `Status` | `Active` | 0 |
+| `Status` | `Settled` | 1 |
+
+The Protection Vault's `Status` is independent of the PerpDEX `PositionStatus`.
+
+The `early` and `degraded` fields belong to the `Settled` event, not the `Protection` structure.
+
+**VaultState**
+
+| Field | Soroban type | Description |
+|---|---|---|
+| `capital` | `i128` | Total Vault protection capital. |
+| `reserved` | `i128` | Capital reserved for active protections. |
+| `locked` | `i128` | Capital locked for pending withdrawal. |
+| `unlock_at` | `u64` | Withdrawal unlock timestamp. |
+
+See Section 5.2 for the corresponding JSON representations.
+
+#### 5.3.3. Protection States and Constraints
+
+**Protection States**
+
+| Status | Description |
+|---|---|
+| `Active` | Protection has been purchased and has not settled. |
+| `Settled` | Protection has completed settlement. |
+
+A protection is created with the `Active` status, including during the activation delay.
+
+Activation and expiry do not introduce additional contract states.
+
+| Timestamp | Definition |
+|---|---|
+| `t_mint` | Ledger timestamp at the time of purchase. |
+| `t_active` | `t_mint + activation_delay` |
+| `t_expire` | `t_mint + duration` |
+
+A protection does not automatically become `Settled` at `t_expire`. Its status changes only after successful execution of a settlement transaction.
+
+A settled protection cannot be settled again.
+
+**Purchase Constraints**
+
+The Protection Vault performs the following validations in `buy_protection`:
+
+- Valid trader authorization and Pricer signature.
+- Protection purchases are not paused.
+- The quote has not expired and its nonce has not been used.
+- The quote identifies the correct Protection Vault contract.
+- The protected amount is within the configured limits.
+- The premium is positive and the fee is non-negative.
+- The maximum payout is positive and does not exceed the protected amount.
+- The protected quantity, start price, and duration are positive.
+- The Vault has sufficient available capital and satisfies exposure limits.
+- The position satisfies the validation rules in Section 5.1.4.
+
+A successful purchase reserves `max_payout`, creates a protection record, and transfers the premium from the trader to the Vault. The fee is distributed to the Vault Owner and Treasury according to the contract configuration.
+
+**Configuration Parameters**
+
+Protection parameters are available through `config().params` or `/api/state`.
+
+| Parameter | Soroban type | Testnet reference value | Description |
+|---|---|---|---|
+| `a_min` | `i128` | 20 USDC | Minimum protected amount. |
+| `a_max` | `i128` | 50,000 USDC | Maximum protected amount. |
+| `wallet_cap_bps` | `u32` | 200 bps (2%) | Wallet exposure limit as a percentage of available capital. |
+| `wallet_cap_max` | `i128` | 25,000 USDC | Absolute wallet exposure limit. |
+| `activation_delay` | `u64` | 300 s | Waiting period before early settlement can produce a payout. |
+| `withdraw_delay` | `u64` | 604,800 s | Capital withdrawal delay. |
+| `util_cap_bps` | `u32` | 10,000 bps (100%) | Maximum Vault utilization. |
+| `side_cap_bps` | `u32` | 10,000 bps (100%) | Maximum exposure for one asset and direction. |
+| `asset_cap_bps` | `u32` | 10,000 bps (100%) | Maximum combined LONG and SHORT exposure for one asset. |
+| `mark_tol_bps` | `u32` | 50 bps (0.5%) | Maximum deviation between the position mark price and quoted start price. |
+| `close_tol_bps` | `u32` | 150 bps (1.5%) | Maximum deviation between the position close price and oracle reference price. |
+| `min_position_age` | `u64` | 60 s | Minimum position age required for purchase. |
+| `record_cap_bps` | `u32` | 1,500 bps (15%) | Oracle record deviation threshold. |
+| `stale_max` | `u64` | 7,200 s | Waiting period before degraded expiry settlement becomes available. |
+| `big_payout` | `i128` | 10,000 USDC | Threshold for using the maximum TWAP window. |
+| `share_pdx_bps` | `u32` | 0 bps | Fee share distributed to the Vault Owner. |
+| `timelock` | `u64` | 300 s | Configuration change delay. |
+
+These reference values correspond to the Testnet deployment configuration in the TDD and deployment script.
+
+The actual configuration must be retrieved from the Protection Vault. Partners must not assume that parameter values remain fixed.
+
+**Capital Constraints**
+
+Available capital is the Vault capital minus locked capital.
+
+During purchase validation, the quoted premium is added to capital before calculating available capital.
+
+| Constraint | Condition |
+|---|---|
+| Capital backing | Total reserved capital after purchase must not exceed available capital. |
+| Utilization limit | Total reserved capital must not exceed the proportion of available capital defined by `util_cap_bps`. |
+| Side concentration | Exposure for one asset and direction must not exceed the proportion defined by `side_cap_bps`. |
+| Asset concentration | Combined LONG and SHORT exposure for one asset must not exceed the proportion defined by `asset_cap_bps`. |
+| Wallet exposure | Trader exposure must not exceed the lower of `wallet_cap_max` and the limit calculated using `wallet_cap_bps`. |
+
+Exposure is calculated from reserved maximum payouts, not total position notionals.
+
+The Vault must maintain the capital backing invariant:
+
+`reserved <= capital - locked`
+
+Capital constraints are checked when the purchase transaction executes.
+
+#### 5.3.4. Settlement and Payout Rules
+
+**Expiry Settlement**
+
+`settle(id)` requires an `Active` protection and a ledger timestamp at or after `t_expire`.
+
+The settlement price is determined using the Reflector Oracle TWAP at protection expiry.
+
+The TWAP window is stored in `protection.window` when protection is purchased.
+
+| Protection duration | Standard TWAP window |
+|---|---:|
+| 15 minutes | 300 s |
+| 1 hour | 300 s |
+| 4 hours | 492 s |
+| 12 hours | 853 s |
+| 1 day | 1,206 s |
+| 3 days | 1,800 s |
+| 7 days | 1,800 s |
+
+If `max_payout` exceeds `big_payout`, the TWAP window is set to 1,800 seconds.
+
+The settlement price uses valid oracle records within the settlement window. Missing records and records exceeding the deviation threshold are handled according to the Protection Vault's TWAP validation rules.
+
+Expiry settlement can be executed after `t_expire`. If TWAP remains available, settlement uses the window at expiry rather than the market price at the time of transaction execution.
+
+**Degraded Settlement**
+
+When TWAP is unavailable:
+
+- Before `t_expire + stale_max`, settlement returns `OracleStale` and can be retried.
+- At or after `t_expire + stale_max`, the Vault may use the last available oracle price for settlement.
+- If no fallback price is available, settlement continues to return `OracleStale`.
+
+Settlement using the fallback price is recorded with `degraded = true` in the `Settled` event.
+
+**Early Settlement**
+
+`settle_early(id)` handles position changes before protection expiry, including closure, liquidation, and partial reduction, according to the Protection Vault settlement rules.
+
+The protection must have the `Active` status.
+
+Position data is retrieved through the Position Interface associated with the protection.
+
+Early settlement depends on the position status, remaining size, activation timestamp, and oracle price validation.
+
+A position closed before `t_active` is settled early with a payout of 0.
+
+The detailed conditions for partial reduction, close price validation, and positions closed before expiry must follow the settlement rules agreed between TOSBI and PerpDEX.
+
+**Payout Calculation**
+
+Payout is calculated using the protected quantity and adverse price movement relative to `p_start`.
+
+| Direction | Adverse price movement |
+|---|---|
+| LONG | `max(p_start - settle_price, 0)` |
+| SHORT | `max(settle_price - p_start, 0)` |
+
+For on-chain values with 7 decimals:
+
+`payout = min(qty * adverse_price_movement / 10000000, max_payout)`
+
+Payout is rounded down using integer division.
+
+Payout cannot exceed the maximum payout reserved for the protection.
+
+Example:
+
+| Parameter | Value |
+|---|---|
+| Direction | LONG |
+| Protected amount | 1,000 USDC |
+| Start price | 0.20 USDC/XLM |
+| Protected quantity | 5,000 XLM |
+| Maximum payout | 250 USDC |
+
+| Settlement price | Payout |
+|---:|---:|
+| 0.23 USDC/XLM | 0 USDC |
+| 0.17 USDC/XLM | 150 USDC |
+| 0.15 USDC/XLM | 250 USDC |
+| 0.10 USDC/XLM | 250 USDC |
+
+**Settlement Result**
+
+Successful settlement of the entire protection:
+
+- Updates the protection status to `Settled`.
+- Stores `settle_price` and `payout`.
+- Transfers the payout to the trader if the payout is greater than 0.
+- Reduces Vault capital by the payout amount.
+- Releases the entire maximum payout reserved for the protection.
+- Updates asset exposure and wallet exposure.
+- Removes the active protection binding for the position.
+- Emits the `Settled` event.
+
+A settled protection cannot issue another payout.
+
+Pausing the Vault prevents new protection purchases but does not prevent settlement of existing protections.
+
+#### 5.3.5. Contract Events
+
+The Protection Vault provides contract events for verifying protection purchases and settlement transactions.
+
+**Minted**
+
+Emitted when a protection purchase succeeds.
+
+| Field | Soroban type | Location | Description |
+|---|---|---|---|
+| `id` | `u64` | Topic | Protection ID. |
+| `trader` | `Address` | Topic | Protection buyer. |
+| `max_payout` | `i128` | Data | Maximum payout. |
+| `premium` | `i128` | Data | Premium paid. |
+| `fee` | `i128` | Data | Fee paid. |
+
+Event topic name: `minted`.
+
+**Settled**
+
+Emitted when settlement succeeds, including when the payout is 0.
+
+| Field | Soroban type | Location | Description |
+|---|---|---|---|
+| `id` | `u64` | Topic | Protection ID. |
+| `price` | `i128` | Data | Settlement price. |
+| `payout` | `i128` | Data | Settlement payout. |
+| `early` | `bool` | Data | Early settlement flag. |
+| `degraded` | `bool` | Data | Degraded settlement flag. |
+
+Event topic name: `settled`.
+
+Partners can retrieve contract events through Stellar RPC using the Protection Vault contract ID and the corresponding event topics.
+
+Settlement transaction hashes and settlement flags are also available through `/api/settled-events`, as described in Section 5.2.5.
+
+The protection record is the source of protection status and payout data. Contract events provide additional transaction and settlement information.
+
 ## 6. Quy trình tích hợp (Integration Flow)
 
 **Mục tiêu:** Giúp đối tác hiểu thứ tự phối hợp tích hợp và cách các interfaces được sử dụng trong toàn bộ protection lifecycle.
