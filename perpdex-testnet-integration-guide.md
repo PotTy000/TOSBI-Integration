@@ -634,3 +634,96 @@ After settlement, the UI displays the payout and settlement transaction link whe
 - Read operations do not require trader signatures.
 
 See Section 6 for activation, expiry, and settlement rules.
+
+#### Protection Settlement
+
+TOSBI handles settlement at protection expiry or when early settlement conditions are met. The partner does not need to implement settlement logic or call the Protection Vault when closing a position.
+
+**Sequence Diagram**
+
+```mermaid
+sequenceDiagram
+    participant K as Keeper
+    participant RPC as Stellar RPC
+    participant V as Protection Vault
+    participant PI as Position Interface
+    participant O as Reflector Oracle
+    participant U as tUSDC Contract
+
+    K->>RPC: Read active protections
+    RPC-->>K: Protection data
+
+    opt Position check required
+        K->>RPC: Read position data
+        RPC-->>K: Position data
+    end
+
+    alt Expiry settlement
+        K->>RPC: Submit settle(id)
+    else Early settlement
+        K->>RPC: Submit settle_early(id)
+    end
+
+    RPC->>V: Execute settlement
+    V->>PI: Read position data
+    PI-->>V: Position data
+    V->>V: Verify settlement conditions
+
+    opt Oracle data required
+        V->>O: Read price data
+        O-->>V: Oracle data
+    end
+
+    V->>V: Calculate settlement result
+
+    opt Payout greater than zero
+        V->>U: Transfer tUSDC to trader
+    end
+
+    V->>V: Update protection state
+    V->>V: Emit Settled event
+    V-->>RPC: Settlement result
+    RPC-->>K: Transaction receipt
+```
+
+**Flow**
+
+1. The Keeper monitors active protections.
+2. The Keeper submits `settle(id)` or `settle_early(id)` when applicable.
+3. The Protection Vault reads and validates position data.
+4. The Vault determines the settlement result using position data and Reflector Oracle prices as required by the settlement rules.
+5. The Vault transfers tUSDC to the trader if a payout is due.
+6. The Vault updates the protection state and emits a `Settled` event upon final settlement.
+7. The partner UI retrieves and displays the settlement result.
+
+**Settlement Types**
+
+| Type | Description |
+|---|---|
+| Expiry Settlement | Settlement at protection expiry. |
+| Early Settlement | Settlement before expiry due to position closure, liquidation, or eligible position reduction. |
+
+**Partner Requirements**
+
+The partner provides position data through the Position Interface.
+
+| Field | Description |
+|---|---|
+| `owner` | Position owner. |
+| `asset` | Trading asset. |
+| `direction` | LONG or SHORT. |
+| `size` | Current position size. |
+| `status` | Position status. |
+| `close_ts` | Close timestamp. |
+| `close_price` | Close price. |
+
+**Settlement Rules**
+
+- Settlement is permissionless.
+- The partner is not required to trigger settlement.
+- Positions closed before expiry follow the applicable close-time settlement rules.
+- Payouts are transferred directly to the trader.
+- Use `getProtection(id)` to retrieve protection status and payout.
+- Retrieve settlement transaction links from the Indexer.
+
+See Section 5 for the Position Interface and Section 6 for position lifecycle rules.
