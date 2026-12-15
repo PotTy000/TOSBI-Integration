@@ -1,0 +1,13 @@
+# PerpDEX Testnet guide review
+
+Documentation review only. No partner sign-off, CI result, deployment attestation or executed integration test. SOW2 completion is owner-reported. Official Instaward_SOW2_TOSBI defines the mock MVP, oracle settlement and Keeper payouts. It does not certify a partner deployment.
+
+## Sources and checkpoints
+
+Docs started at 21352cc7843108a0e44095dbdfa05b27431f197b771ca196aad011ffa652fa84 on docs/update-issues-22-25. Read AGENTS.md, WORK_TASK.md and github-issues-reference.md (draft requirements). Source TOSBI-PROJECT/tosbi sow2-implementation HEAD matched 8329542ff8bd2cf49f702d80b8898d7d407aa7c8. Paths below use V = contracts/protection/src, W = pricer/src, T = docs in tosbi-tdd-main.zip (ba7e8bbf93fe3e7350a0a583646bc9a7b00adec5, AGENTS.md and README.md reviewed). TDD README targets older 13b65c8. Use pinned code for behavior.
+
+Gate order is accuracy, completeness, clarity, consistency, relevance, safety disclosure, source verification. P = PASS for documentation, B = BLOCKED for the named dependency. Each row records the finding and result after revision and second review. Latest row is the checkpoint. Continue in numerical order, then review across sections.
+
+| Section and source map | Gates | Finding and recheck |
+| --- | --- | --- |
+| 1 · SOW2 deliverables 1–3, T/architecture.md components, V/lib.rs buy and settle, pricer/scripts/e2e.ts, #32/#38 | P P P P P P P | Minor · “independently” obscured price inputs. Named oracle and position data. Checked mock scope and capped payout. |
