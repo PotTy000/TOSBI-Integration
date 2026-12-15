@@ -89,6 +89,33 @@ flowchart TB
 
 The Position Interface provides read access to PerpDEX position data and does not require a separate smart contract.
 
+### 2.2. Architecture Components
+
+#### Off-chain Components
+
+| Component | Description |
+|---|---|
+| PerpDEX Trading Interface | Allows traders to request quotes, purchase protection, and track protection status. |
+| Trader Wallet | Authenticates and signs trader transactions. |
+| TOSBI Worker API | Handles quote requests, transaction preparation, signed transaction submission, and protection data queries. |
+| TOSBI Pricer | Calculates and signs protection quotes using position data, protection parameters, and vault state. |
+| TOSBI Keeper | Monitors protection and position states and submits settlement transactions automatically. |
+| Stellar RPC | Reads on-chain data, simulates transactions, and submits transactions to Stellar Testnet. |
+
+The HTTP API, Pricer, and Keeper run within the TOSBI Worker. Traders sign their own protection purchase transactions.
+
+#### On-chain Components
+
+| Component | Description |
+|---|---|
+| PerpDEX Position Contract | Manages trading position data and state. |
+| Position Interface | Provides read access to PerpDEX position data. |
+| TOSBI Protection Vault | Verifies signed quotes and positions, manages protection and reserved capital, and executes settlement and payouts. |
+| Reflector Oracle | Provides settlement price data through the SEP-40 interface. |
+| tUSDC Token Contract | Stellar Asset Contract used for protection purchase and payout transfers. |
+
+The Protection Vault executes settlement and calculates payouts. The Keeper triggers settlement without determining the payout amount.
+
 ## 3. Trách nhiệm hai bên (Responsibilities)
 
 **Mục tiêu:** Xác định rõ TOSBI cung cấp những gì và PerpDEX cần thực hiện những gì.
