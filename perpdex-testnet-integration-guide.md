@@ -196,6 +196,7 @@ The Protection Vault manages protection capital and executes protection operatio
 |---|---|
 | Quote Verification | Checks quote signatures, expiration, and validity. |
 | Position Verification | Reads position data and checks protection eligibility. |
+| Price Verification | Verifies the protection start price against Reflector Oracle data. |
 | Capital Management | Manages vault capital and enforces risk limits. |
 | Capital Reservation | Reserves capital equal to the maximum payout (`max_payout`) of each protection. |
 | Protection Management | Stores protection records and updates their status. |
@@ -320,16 +321,7 @@ The Indexer reads Protection Vault events through Stellar RPC and stores protect
 
 The Indexer runs every minute and resumes synchronization from the saved ledger cursor.
 
-Indexed data supports protection history and the following metrics:
-
-- Protection purchases.
-- Unique traders.
-- Repeat traders.
-- Total premiums.
-- Total fees.
-- Total payouts.
-- Loss ratio.
-- Active reserved capital.
+The Indexer provides protection history and metrics through the Indexer API. See Section 2.4 for the available metrics.
 
 The Protection Vault is the source of truth for protection status. Indexed data may lag behind the blockchain.
 
@@ -460,6 +452,7 @@ sequenceDiagram
     participant RPC as Stellar RPC
     participant V as Protection Vault
     participant PI as Position Interface
+    participant O as Reflector Oracle
     participant USDC as tUSDC Contract
 
     T->>UI: Confirm purchase
@@ -474,6 +467,9 @@ sequenceDiagram
     V->>PI: get_position(positionId)
     PI-->>V: Position data
     V->>V: Verify position
+    V->>O: Read oracle price
+    O-->>V: Price and timestamp
+    V->>V: Verify start price
     V->>V: Reserve capital and create protection
     V->>USDC: Transfer premium and fee
     V->>V: Emit Minted event
@@ -506,6 +502,7 @@ sequenceDiagram
 | Quote Validity | Expiration, parameters, nonce, and purchase conditions. |
 | Capital and Risk Limits | Available capital and risk limits. |
 | Position | Ownership, status, and eligibility through `get_position`. |
+| Start Price | Validates the protection start price against Reflector Oracle data. |
 
 **Premium and Fee Transfers**
 
@@ -607,6 +604,8 @@ sequenceDiagram
 
 The status remains `Active` before activation and after expiry until settlement occurs.
 
+The partner UI must consider `t_active` and `t_expire` alongside `status` when displaying protection coverage.
+
 **Protection Information**
 
 | Information | Data Field |
@@ -665,8 +664,20 @@ sequenceDiagram
     end
 
     RPC->>V: Execute settlement
-    V->>PI: Read position data
-    PI-->>V: Position data
+    alt Expiry settlement
+        V->>PI: Read position data
+        alt Position data available
+            PI-->>V: Position data
+            V->>V: Validate position data
+        else Position read fails
+            PI-->>V: Read failure
+            V->>V: Continue expiry settlement
+        end
+    else Early settlement (successful position read)
+        V->>PI: Read position data
+        PI-->>V: Position data
+        V->>V: Validate position data
+    end
     V->>V: Verify settlement conditions
 
     opt Oracle data required
@@ -690,7 +701,7 @@ sequenceDiagram
 
 1. The Keeper monitors active protections.
 2. The Keeper submits `settle(id)` or `settle_early(id)` when applicable.
-3. The Protection Vault reads and validates position data.
+3. The Protection Vault reads position data and validates it as required by the settlement rules.
 4. The Vault determines the settlement result using position data and Reflector Oracle prices as required by the settlement rules.
 5. The Vault transfers tUSDC to the trader if a payout is due.
 6. The Vault updates the protection state and emits a `Settled` event upon final settlement.
@@ -722,6 +733,7 @@ The partner provides position data through the Position Interface.
 - Settlement is permissionless.
 - The partner is not required to trigger settlement.
 - Positions closed before expiry follow the applicable close-time settlement rules.
+- If position data cannot be retrieved, expiry settlement uses the expiry TWAP.
 - Payouts are transferred directly to the trader.
 - Use `getProtection(id)` to retrieve protection status and payout.
 - Retrieve settlement transaction links from the Indexer.
