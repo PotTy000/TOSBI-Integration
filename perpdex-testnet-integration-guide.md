@@ -507,6 +507,591 @@ Validation parameter values depend on the Protection Vault configuration.
 
 See Sections 5.2 and 5.3 for additional quote constraints, capacity limits, and authorization requirements.
 
+### 5.2. Worker API
+
+#### 5.2.1. API Conventions and Data Encoding
+
+All Worker API endpoints use the `/api` prefix. POST requests accept JSON objects. GET requests use query parameters. Responses are returned in JSON.
+
+**Data Encoding**
+
+| Data | JSON representation |
+|---|---|
+| Stellar account address | G-address string |
+| Stellar contract address | C-address string |
+| Position ID | 64-character lowercase hexadecimal string |
+| Protection ID | Decimal string |
+| On-chain `i128` | Decimal string |
+| On-chain `u64` | Decimal string |
+| On-chain `u32` | Number |
+| Boolean | Boolean |
+| Transaction XDR | Base64 string |
+| Pricer signature | 128-character hexadecimal string |
+
+Request amounts use decimal strings with up to 7 decimal places. On-chain amounts, quantities, and prices in responses use scaled integer strings with 7 decimals.
+
+| Data | Value | Representation |
+|---|---|---|
+| Request amount | 500 USDC | `"500"` |
+| Request amount | 12.5 USDC | `"12.5"` |
+| Response amount | 500 USDC | `"5000000000"` |
+| Response price | 0.20 USDC/XLM | `"2000000"` |
+
+Use integer arithmetic or `BigInt` to preserve the precision of `i128` and `u64` values.
+
+Timestamps use Unix seconds. Durations are measured in seconds. 10,000 basis points (bps) equals 100%.
+
+#### 5.2.2. Available Endpoints
+
+**Partner Integration**
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/state` | Retrieve Vault state, configuration, and wallet information. |
+| GET | `/api/position` | Retrieve position data from the configured Position Interface. |
+| POST | `/api/quote` | Generate a protection quote and prepare an unsigned purchase transaction. |
+| POST | `/api/submit` | Submit a signed transaction and return its result. |
+| GET | `/api/protection` | Retrieve a protection record by ID. |
+| GET | `/api/settled-events` | Retrieve settlement events and transaction hashes. |
+| POST | `/api/tx` | Prepare settlement transactions. |
+
+**Testnet Utilities**
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/tx` with action `trust` | Prepare a tUSDC trustline transaction. |
+| POST | `/api/faucet` | Provide tUSDC to a Testnet account. |
+
+**Demo and Operational Endpoints**
+
+| Endpoint or action | Purpose |
+|---|---|
+| `/api/tx`: `open`, `close`, `reduce`, `liquidate` | Mock PerpDEX position management. |
+| `/api/tx`: `deposit`, `withdraw_request`, `withdraw_execute`, `pause` | Vault operations. |
+| `/api/keeper/runs` | Keeper run monitoring. |
+| `/api/keeper/calls` | Keeper settlement monitoring. |
+| `/api/vol-tables` | Volatility data reference. |
+
+PerpDEX manages positions through its own trading contracts, not through Mock PerpDEX actions.
+
+The Worker uses the configured Position Interface and Protection Vault contract IDs. These IDs cannot be overridden through quote requests.
+
+#### 5.2.3. Protection Quote
+
+**POST /api/quote**
+
+Generates a signed protection quote and prepares an unsigned transaction invoking `buy_protection`.
+
+**Request**
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `positionId` | String | Yes | 64-character lowercase hexadecimal position ID without the `0x` prefix. |
+| `amount` | String | Yes | Protected amount in USDC. |
+| `duration` | Number | Yes | Protection duration in seconds. |
+| `rangeBps` | Number | Yes | Protection range in basis points. |
+
+Request example:
+
+```json
+{
+  "positionId": "abababababababababababababababababababababababababababababababab",
+  "amount": "500",
+  "duration": 86400,
+  "rangeBps": 2500
+}
+```
+
+**Protection Parameters**
+
+`amount` is the portion of the position notional to be protected, not the premium or maximum payout.
+
+`duration` must be an integer matching a supported volatility bucket for the asset.
+
+| Seconds | Duration |
+|---:|---|
+| 900 | 15 minutes |
+| 3600 | 1 hour |
+| 14400 | 4 hours |
+| 43200 | 12 hours |
+| 86400 | 1 day |
+| 259200 | 3 days |
+| 604800 | 7 days |
+
+`rangeBps` must be an integer from 500 to 5000, representing a protection range of 5% to 50%.
+
+The protection range covers adverse price movements below the start price for LONG positions and above the start price for SHORT positions.
+
+For a protected amount of 500 USDC and a range of 2500 bps, the maximum payout is 125 USDC.
+
+**Request Validation**
+
+- `amount` must contain 1 to 9 integer digits and up to 7 decimal places.
+- `amount` must be greater than 0 and must not exceed the Worker limit of 50,000 USDC.
+- The protected amount must not exceed the position notional at the time of quoting.
+- The position must be Open with a positive mark price.
+- Volatility data must be available for the selected asset and duration.
+- The quote must satisfy the Pricer's liquidity and risk constraints.
+
+The Protection Vault validates the protected amount against `a_min` and `a_max`, along with the purchase conditions in Sections 5.1.4 and 5.3.3.
+
+The Worker derives the trader, asset, direction, and start price from position data.
+
+**Response**
+
+Successful quote generation and transaction preparation return HTTP 200 with the following fields:
+
+| Field | Type | Description |
+|---|---|---|
+| `quote` | Object | Protection quote. |
+| `breakdown` | Object | Pricing breakdown. |
+| `signature` | String | Pricer's 64-byte Ed25519 signature encoded as 128 hexadecimal characters. |
+| `tx` | String | Unsigned transaction XDR encoded in Base64. |
+
+**Quote Data Structure**
+
+| Field | JSON type | Description |
+|---|---|---|
+| `vault` | String | Protection Vault contract address. |
+| `perpdex` | String | Position Interface contract address. |
+| `position_id` | String | Position ID in hexadecimal format. |
+| `trader` | String | Position owner and protection buyer. |
+| `asset` | String | Underlying asset symbol. |
+| `direction` | String | `long` or `short`. |
+| `amount` | String | Protected notional in USDC. |
+| `qty` | String | Protected quantity in underlying asset units. |
+| `p_start` | String | Mark price at the time of quoting. |
+| `p_end` | String | Protection floor for LONG or ceiling for SHORT. |
+| `duration` | String | Protection duration in seconds. |
+| `max_payout` | String | Maximum payout in USDC. |
+| `premium` | String | Protection premium in USDC. |
+| `fee` | String | Protection fee in USDC. |
+| `vol_bps` | Number | Volatility in basis points. |
+| `quoted_at` | String | Quote creation timestamp. |
+| `expires_at` | String | Quote expiration timestamp. |
+| `nonce` | String | Random unsigned 64-bit integer for single-use quote validation. |
+
+Amounts, quantities, and prices use scaled integer strings with 7 decimals. Prices are expressed in USDC per unit of the underlying asset.
+
+The trader pays `premium + fee` when purchasing protection.
+
+**Pricing Breakdown**
+
+| Field | JSON type | Description |
+|---|---|---|
+| `fair` | Number | Fair protection value in USDC. |
+| `premium` | Number | Premium in USDC before rounding up to on-chain units. |
+| `fee` | Number | Fee in USDC before rounding up to on-chain units. |
+| `mU` | Number | Utilization multiplier. |
+| `mC` | Number | Concentration multiplier. |
+| `sigma` | Number | Annualized volatility. |
+| `utilization` | Number or null | Vault utilization including the quoted protection. |
+| `concentration` | Number or null | Direction concentration including the quoted protection. |
+
+Monetary values in `breakdown` use standard USDC units, not scaled integers.
+
+Use `quote.premium`, `quote.fee`, and `quote.max_payout` to display the amounts defined in the signed quote.
+
+**Quote Validity**
+
+A quote is valid for 30 seconds.
+
+```text
+expires_at = quoted_at + 30
+```
+
+The trading interface uses `expires_at` to display the remaining validity period.
+
+The quote must remain valid when the transaction executes on Stellar. Signing before expiration does not guarantee a successful purchase.
+
+Quote generation does not reserve capital. The Protection Vault checks position data, available capital, and purchase constraints during transaction execution.
+
+**Quote Rejection**
+
+If transaction simulation or authorization checks fail after quote generation, the API returns HTTP 200 with `quote`, `breakdown`, and `signature`. The `rejected` object replaces `tx`.
+
+```json
+{
+  "rejected": {
+    "name": "AlreadyCovered",
+    "needs": []
+  }
+}
+```
+
+A quote is ready for wallet signing only when the response contains `tx` without a rejection.
+
+#### 5.2.4. Transaction Preparation and Submission
+
+**Unsigned Transaction XDR**
+
+The unsigned transaction returned by `/api/quote` contains the contract invocation, quote, Pricer signature, and transaction data prepared through Stellar RPC simulation.
+
+The trader signs the transaction using a Stellar Testnet-compatible wallet.
+
+Quote fields, the Pricer signature, and the contract invocation must not be modified.
+
+The transaction builder uses a 120-second timeout, independent of the 30-second quote validity period.
+
+**Authorization**
+
+The purchase transaction uses the position owner as its source account.
+
+- The trader must use a Stellar G-address.
+- The wallet signing account must match `quote.trader`.
+- The Worker does not sign purchase transactions on behalf of traders.
+- Transaction preparation rejects transactions requiring authorization from another address.
+
+Additional authorization requirements are returned as `AuthRequired`. The `needs` field lists the addresses requiring authorization.
+
+The Pricer signature authenticates the quote. It does not replace the trader's wallet signature.
+
+**POST /api/tx**
+
+Prepares unsigned transactions for supported actions.
+
+| Field | Type | Description |
+|---|---|---|
+| `action` | String | Transaction action. |
+| `source` | String | Stellar G-address of the transaction source account. |
+| `id` | String | Protection ID, required for settlement actions. |
+
+Supported partner and Testnet utility actions:
+
+| Action | Additional fields | Operation |
+|---|---|---|
+| `settle` | `id` | Prepare an expiry settlement transaction. |
+| `settle_early` | `id` | Prepare an early settlement transaction. |
+| `trust` | None | Prepare a tUSDC trustline transaction. |
+
+Successful response:
+
+```json
+{
+  "tx": "<unsigned base64 transaction XDR>"
+}
+```
+
+Failed simulation or authorization checks return `rejected` instead of `tx`.
+
+Settlement actions are optional for the trading interface because the Keeper performs automatic settlement. See Section 5.3.4 for settlement conditions.
+
+**POST /api/submit**
+
+Submits a signed transaction XDR to Stellar Testnet.
+
+Request:
+
+```json
+{
+  "xdr": "<signed base64 transaction XDR>"
+}
+```
+
+Response fields:
+
+| Field | Type | Description |
+|---|---|---|
+| `hash` | String | Transaction hash. |
+| `status` | String | Stellar RPC transaction status. |
+| `ledger` | Number, optional | Ledger containing the transaction. |
+| `createdAt` | Number, optional | Ledger closing timestamp in Unix seconds. |
+| `result` | Decoded value, optional | Contract return value, when available. |
+
+The return value depends on the operation.
+
+| Operation | Result |
+|---|---|
+| `buy_protection` | Protection ID as a decimal string. |
+| `settle` | Payout as a scaled integer string with 7 decimals. |
+| `settle_early` | Payout as a scaled integer string with 7 decimals. |
+| `trust` | No contract return value required. |
+
+Use the protection ID returned by a successful purchase to retrieve the protection record.
+
+**Transaction Status**
+
+| Status | Meaning |
+|---|---|
+| `SUCCESS` | Transaction executed successfully. |
+| `FAILED` | Transaction recorded but execution failed. |
+| `ERROR` | Transaction submission rejected by the RPC. |
+| `TRY_AGAIN_LATER` | RPC requests submission to be retried later. |
+| `NOT_FOUND` | Transaction result not found during polling. |
+
+The Worker polls for transaction results when the initial submission status is `PENDING` or `DUPLICATE`.
+
+`NOT_FOUND` does not confirm transaction failure. Check the transaction hash before attempting another purchase.
+
+HTTP 200 does not indicate transaction success. A purchase or settlement is successful only when the transaction status is `SUCCESS`.
+
+**POST /api/faucet**
+
+Provides 1,000 tUSDC to the specified Testnet account.
+
+Request:
+
+```json
+{
+  "addr": "<Stellar G-address>"
+}
+```
+
+The account must have a tUSDC trustline and a balance below 1,000 tUSDC.
+
+The response contains the payment transaction receipt.
+
+#### 5.2.5. Protection and Settlement Queries
+
+**GET /api/state**
+
+Returns Vault state, configuration, and wallet information.
+
+The optional `addr` query parameter accepts a Stellar G-address.
+
+| Field | Type | Description |
+|---|---|---|
+| `state` | Object | Vault capital state. |
+| `config` | Object | Protection Vault configuration. |
+| `wallet` | Object or null | Wallet balance and reserved exposure. |
+| `asset` | Object | tUSDC asset information. |
+| `vault` | String | Protection Vault contract address. |
+| `perpdex` | String | Position Interface contract address. |
+| `network` | String | Stellar network passphrase. |
+| `paused` | Boolean | Protection Vault pause status. |
+| `nextId` | String | Next protection ID. |
+| `exposure` | Object | Reserved exposure by asset and direction. |
+
+`state` object:
+
+| Field | Type | Description |
+|---|---|---|
+| `capital` | String | Vault capital. |
+| `reserved` | String | Capital reserved for active protections. |
+| `locked` | String | Capital locked for pending withdrawal. |
+| `unlock_at` | String | Withdrawal unlock timestamp, or 0 if no withdrawal is pending. |
+
+`config` object:
+
+| Field | Type |
+|---|---|
+| `admin` | Stellar address string |
+| `owner` | Stellar address string |
+| `operator` | Stellar address string |
+| `token` | Stellar contract address string |
+| `treasury` | Stellar address string |
+| `pricer` | 64-character hexadecimal public key |
+| `oracle` | Stellar contract address string |
+| `params` | Object |
+
+See Section 5.3.3 for configuration parameters.
+
+`wallet` object:
+
+| Field | Type | Description |
+|---|---|---|
+| `balance` | String or null | Wallet tUSDC balance. |
+| `reserved` | String | Maximum payout exposure reserved for the trader. |
+
+`wallet` is null when `addr` is omitted. `wallet.balance` may be null if the balance cannot be retrieved, including when the account has no trustline.
+
+`asset` object:
+
+| Field | Type | Description |
+|---|---|---|
+| `code` | String | Asset code. |
+| `issuer` | String | Asset issuer address. |
+| `contract` | String | Token contract address. |
+
+`exposure` contains the asset keys `XLM`, `BTC`, and `ETH`. Each asset has `long` and `short` fields containing scaled integer strings.
+
+Monetary values in `state`, `wallet`, and `exposure` use 7 decimals.
+
+**GET /api/position?id=...**
+
+Returns position data from the Position Interface configured in the Worker.
+
+The `id` query parameter must contain 64 hexadecimal characters. Use lowercase hexadecimal for consistency with quote requests.
+
+The response follows the structure defined in Section 5.1.2.
+
+| Fields | JSON type |
+|---|---|
+| `owner`, `asset` | String |
+| `direction`, `status` | Number |
+| `size`, `entry_price`, `mark_price` | String |
+| `open_ts` | String |
+| `close_price`, `close_ts` | String when a value is present |
+
+The optional close fields have no values while the position remains open.
+
+Direction and status use the numeric representations in Section 5.1.2.
+
+An unavailable position returns an error or rejection.
+
+**GET /api/protection?id=...**
+
+Returns a protection record by ID.
+
+The `id` query parameter must be a decimal string containing 1 to 19 digits.
+
+| Field | JSON type | Description |
+|---|---|---|
+| `id` | String | Protection ID. |
+| `trader` | String | Protection buyer. |
+| `perpdex` | String | Position Interface contract address. |
+| `position_id` | String | Covered position ID. |
+| `asset` | String | Underlying asset symbol. |
+| `direction` | Number | Long (0) or Short (1). |
+| `qty` | String | Protected quantity. |
+| `p_start` | String | Protection start price. |
+| `p_end` | String | Protection floor or ceiling. |
+| `max_payout` | String | Maximum payout. |
+| `premium` | String | Protection premium. |
+| `fee` | String | Protection fee. |
+| `t_mint` | String | Purchase timestamp. |
+| `t_active` | String | Activation timestamp. |
+| `t_expire` | String | Expiration timestamp. |
+| `window` | String | Settlement TWAP window in seconds. |
+| `status` | Number | Protection status. |
+| `settle_price` | String | Settlement price. |
+| `payout` | String | Settlement payout. |
+
+Amounts, quantities, and prices use 7 decimals.
+
+| Status | Meaning |
+|---:|---|
+| 0 | Active |
+| 1 | Settled |
+
+`settle_price` and `payout` are 0 before settlement.
+
+Use `status` to determine whether a protection has settled. A settled protection may have a payout of 0.
+
+See Section 5.3 for the protection data structure and state rules.
+
+**GET /api/settled-events**
+
+Returns settlement events from the Protection Vault within the event history available through Stellar RPC.
+
+No query parameters are required.
+
+The response is an array of settlement event objects.
+
+| Field | Type | Description |
+|---|---|---|
+| `protection_id` | String | Settled protection ID. |
+| `early` | Boolean | Early settlement flag. |
+| `degraded` | Boolean | Degraded settlement flag. |
+| `txHash` | String | Settlement transaction hash. |
+
+Match `protection_id` with the protection record's `id` to obtain settlement flags and the transaction hash.
+
+Retrieve settlement prices and payouts through `/api/protection`.
+
+This endpoint is limited to available RPC event history. A missing event does not indicate that a protection has not settled.
+
+PerpDEX must retain protection IDs returned by successful purchases. The Worker does not provide a dedicated endpoint for complete trader protection history.
+
+#### 5.2.6. Error Responses and Rejection Codes
+
+The Worker returns API errors, transaction preparation rejections, and transaction execution results.
+
+**HTTP Responses**
+
+| HTTP status | Meaning | Response |
+|---:|---|---|
+| 200 | Request processed or transaction simulation rejected. | Endpoint response or `rejected` object. |
+| 400 | Invalid request or validation failure. | `error` field. |
+| 404 | Endpoint not found. | `error` field. |
+| 405 | Unsupported method for routes that enforce method validation. | `error` field. |
+| 503 | Position, Vault, or risk data unavailable, or protection temporarily unavailable due to risk conditions. | `error` field. |
+| 500 | Unexpected server error. | `error` field. |
+
+API error example:
+
+```json
+{
+  "error": "More cover than the position is worth"
+}
+```
+
+Invalid position IDs, unsupported durations, invalid amounts, closed positions, and liquidity cap violations may return HTTP 400 during quote generation.
+
+Unavailable position or Vault data may return HTTP 503.
+
+Protection durations of one hour or less may be temporarily unavailable during an active volatility shock.
+
+**Transaction Preparation Rejection**
+
+```json
+{
+  "rejected": {
+    "name": "NotClosed",
+    "needs": [],
+    "detail": "<simulation error detail>"
+  }
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `name` | String | Contract error name or Worker rejection name. |
+| `needs` | String array | Addresses requiring additional authorization. |
+| `detail` | String, optional | Error details limited to 400 characters. |
+
+Quote-specific rejection responses do not include `detail`.
+
+**Contract Rejection Codes**
+
+| Code | Error name | Description |
+|---:|---|---|
+| 1 | `InvalidAmount` | Invalid amount. |
+| 2 | `InvalidQuote` | Quote validation failed. |
+| 3 | `QuoteExpired` | Quote expired. |
+| 4 | `NonceUsed` | Quote nonce already used. |
+| 5 | `Unauthorized` | Unauthorized operation. |
+| 6 | `AmountOutOfRange` | Protected amount outside Vault limits. |
+| 7 | `InsufficientCapital` | Insufficient available capital. |
+| 8 | `WalletCapExceeded` | Wallet exposure limit exceeded. |
+| 9 | `NotFound` | Protection not found. |
+| 10 | `AlreadySettled` | Protection already settled. |
+| 14 | `PaymentFailed` | Token transfer failed. |
+| 15 | `Paused` | Protection purchases paused. |
+| 16 | `AssetDisabled` | Asset not enabled. |
+| 17 | `PerpdexNotAllowed` | Position Interface contract not allowlisted. |
+| 19 | `MarkMoved` | Mark price exceeds quote tolerance. |
+| 20 | `PositionTooNew` | Minimum position age not met. |
+| 21 | `AlreadyCovered` | Position already has active protection. |
+| 22 | `UtilizationCap` | Utilization limit exceeded. |
+| 23 | `ConcentrationCap` | Direction or asset concentration limit exceeded. |
+| 24 | `NotExpired` | Protection has not expired. |
+| 25 | `NotClosed` | Early settlement conditions not met. |
+| 26 | `OracleStale` | Oracle data does not meet settlement requirements. |
+| 29 | `PositionUnavailable` | Position cannot be retrieved. |
+| 30 | `PositionNotOpen` | Position is not Open. |
+| 31 | `PositionOwnerMismatch` | Position owner does not match quote trader. |
+| 32 | `PositionAssetMismatch` | Position asset does not match quote asset. |
+| 33 | `PositionDirectionMismatch` | Position direction does not match quote direction. |
+| 34 | `PositionSizeInsufficient` | Position size is smaller than protected quantity. |
+
+Code 18 (`PositionMismatch`) remains in the error mapping. Position validation uses codes 29 to 34.
+
+**Worker Rejection Names**
+
+| Name | Description |
+|---|---|
+| `AuthRequired` | Additional authorization required from an address other than the source account. |
+| `Failed` | Simulation failure without a recognized contract error name. |
+
+The Worker returns error names in `rejected.name`, not a separate numeric error code field.
+
+Handle API responses using the HTTP status, `error`, `rejected`, and transaction `status` fields.
+
+Wallet signing errors are handled by the wallet or trading interface.
+
+Successful simulation does not guarantee successful transaction execution.
+
 ## 6. Quy trình tích hợp (Integration Flow)
 
 **Mục tiêu:** Giúp đối tác hiểu thứ tự phối hợp tích hợp và cách các interfaces được sử dụng trong toàn bộ protection lifecycle.
