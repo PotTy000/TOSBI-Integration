@@ -28,14 +28,66 @@ The integration covers the following capabilities:
 
 This guide covers Stellar Testnet only.
 
-## 2. Kiến trúc tích hợp (Integration Architecture)
+## 2. Integration Architecture
 
-**Mục tiêu:** Giúp đối tác hiểu hệ thống của mình kết nối với TOSBI ở đâu và dữ liệu đi qua các thành phần như thế nào.
+### 2.1. Architecture Overview
 
-**Nội dung chính:**
-- Sơ đồ kiến trúc tổng thể.
-- Các thành phần on-chain và off-chain liên quan trực tiếp đến tích hợp.
-- Integration points, data flow tổng quan và ranh giới giữa hai hệ thống.
+TOSBI integrates with PerpDEXs through two integration points:
+
+- **Worker API (off-chain):** Connects the PerpDEX trading interface to TOSBI's protection services.
+- **Position Interface (on-chain):** Allows TOSBI to read position data from the PerpDEX.
+
+The architecture consists of off-chain components and smart contracts on Stellar Testnet. The Protection Vault manages protection, settlement, and payouts.
+
+```mermaid
+flowchart TB
+    Wallet["Trader Wallet"]
+
+    subgraph OFF["Off-chain"]
+        UI["PerpDEX Trading Interface"]
+
+        subgraph Worker["TOSBI Worker"]
+            API["HTTP API"]
+            Pricer["Pricer"]
+            Keeper["Keeper"]
+            API --- Pricer
+        end
+
+        RPC["Stellar RPC"]
+    end
+
+    subgraph ON["Stellar Testnet (On-chain)"]
+        subgraph PDX["PerpDEX"]
+            Position["Position Contract<br/>Position Interface"]
+        end
+
+        subgraph TOSBI["TOSBI"]
+            Vault["Protection Vault"]
+        end
+
+        subgraph EXT["External Contracts"]
+            Oracle["Reflector Oracle"]
+            Token["tUSDC Token Contract"]
+        end
+    end
+
+    Wallet <--> UI
+    UI <-->|"HTTP API"| API
+
+    API <--> RPC
+    Keeper <--> RPC
+
+    RPC --> Position
+    RPC --> Vault
+
+    Vault -->|"Position Interface"| Position
+    Vault --> Oracle
+    Vault --> Token
+```
+
+*Figure 1. PerpDEX and TOSBI integration architecture on Stellar Testnet.*
+
+The Position Interface provides read access to PerpDEX position data and does not require a separate smart contract.
 
 ## 3. Trách nhiệm hai bên (Responsibilities)
 
