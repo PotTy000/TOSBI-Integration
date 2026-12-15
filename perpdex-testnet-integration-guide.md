@@ -41,50 +41,110 @@ The integration is limited to Stellar Testnet and excludes real-value capital an
 
 ### 2.1. System Architecture
 
-TOSBI integrates with the partner PerpDEX as a separate position protection layer on Stellar Testnet.
+#### Architecture Overview
 
-The partner retains control of its trading infrastructure and position lifecycle. TOSBI accesses position data through a standardized read-only Position Interface and manages protection pricing, purchase verification, capital reservation, settlement, and payouts.
+TOSBI operates as a separate position protection layer on Stellar Testnet. The partner manages trading positions, while TOSBI handles protection pricing, position verification, capital reservation, settlement, and payouts.
 
-The integration consists of on-chain smart contracts and off-chain services. The Protection Vault enforces protection rules and executes financial operations on-chain.
+The architecture consists of two layers:
+
+- **Off-chain:** API, protection pricing, quote signing, transaction preparation, and settlement automation.
+- **On-chain:** Quote and position verification, capital management, settlement, and payouts.
+
+#### System Architecture Diagram
 
 ```mermaid
 flowchart TB
-    subgraph OFF["Off-chain"]
-        UI["Partner Trading UI"]
-        Wallet["Trader Wallet"]
+    subgraph OFF["Off-chain Layer"]
+        direction LR
+        subgraph Partner["Partner"]
+            UI["Trading UI<br/>Trade & Protect"]
+            Wallet["Trader Wallet"]
+            UI <-->|Transaction signing| Wallet
+        end
         subgraph Worker["TOSBI Worker"]
-            API["API"]
+            API["HTTP API<br/>Quote / TX / Status"]
             Pricer["Pricer"]
             Keeper["Keeper"]
+            API <--> Pricer
         end
-        UI <-->|"Transaction signing"| Wallet
-        UI <-->|"Quotes, submission, status"| API
-        API <--> Pricer
+        UI <-->|1. HTTP API| API
     end
-    subgraph ON["On-chain — Stellar Testnet"]
-        DEX["Partner PerpDEX"]
-        PI["Position Interface: native or adapter"]
-        Vault["TOSBI Protection Vault"]
-        Oracle["Reflector Oracle"]
-        USDC["tUSDC Contract"]
-        PI --- DEX
-        Vault -->|"get_position"| PI
-        Vault -->|"Read prices"| Oracle
-        Vault -->|"Token transfers"| USDC
+
+    RPC["Stellar Testnet RPC<br/>Read / Simulate / Submit"]
+
+    subgraph ON["On-chain Layer — Stellar Testnet"]
+        direction LR
+        subgraph DEX["Partner PerpDEX"]
+            Positions["Trading Positions"]
+            PI["Position Interface<br/>Native or adapter"]
+            PI --> Positions
+        end
+        Vault["Protection Vault<br/>Verification / Capital Reservation<br/>Settlement & Payout"]
+        Oracle["Reflector Oracle<br/>Price Data"]
+        USDC["tUSDC Contract<br/>Token Transfers"]
+        Vault -->|2. get_position| PI
+        Vault -->|Read prices| Oracle
+        Vault -->|Token transfers| USDC
     end
-    UI -->|"Trading operations"| DEX
-    Pricer -->|"Read position"| PI
-    Pricer -->|"Read vault state"| Vault
-    API -->|"Relay signed transactions, read status"| Vault
-    Keeper -->|"Read protection, trigger settlement"| Vault
-    Keeper -->|"Read position before expiry"| PI
+
+    API --> RPC
+    Pricer --> RPC
+    Keeper --> RPC
+    UI -->|Trading transactions| RPC
+    RPC --> Positions
+    RPC --> PI
+    RPC --> Vault
+
     classDef partner fill:#dbeafe,stroke:#2563eb,color:#172554
     classDef tosbi fill:#ccfbf1,stroke:#0d9488,color:#134e4a
-    class UI,DEX,PI partner
+    classDef external fill:#f1f5f9,stroke:#94a3b8,color:#334155
+    class UI,Positions,PI partner
     class API,Pricer,Keeper,Vault tosbi
+    class Wallet,RPC,Oracle,USDC external
 ```
 
-*Proposed Partner Testnet Integration Architecture. The Position Interface represents either a native function or a separate adapter, not a mandatory additional contract. The diagram does not represent a verified partner deployment.*
+*Figure 1. Partner PerpDEX Testnet Integration Architecture.*
+
+#### System Components
+
+| Component | Description |
+|---|---|
+| Partner Trading UI | Allows traders to purchase and monitor protection. |
+| Trader Wallet | Signs and authorizes trader transactions. |
+| TOSBI API | Handles quote requests, transaction preparation, submission, and protection queries. |
+| Pricer | Calculates premiums using position data, protection parameters, market data, and vault risk conditions. Signs quotes for on-chain verification. |
+| Keeper | Monitors active protections and submits settlement transactions when applicable. |
+| Stellar RPC | Provides blockchain data access, transaction simulation, and submission. |
+| PerpDEX Contract | Manages trading positions and their lifecycle. |
+| Position Interface | Exposes trading position data through a read-only interface. |
+| Protection Vault | Verifies quotes and positions, reserves capital, stores protection records, and executes settlement and payouts. |
+| Reflector Oracle | Provides price data for settlement. |
+| tUSDC Contract | Handles premium payments, vault funding, and payouts on Testnet. |
+
+#### Integration Points
+
+**Off-chain Integration**
+
+The partner's trading interface connects to the TOSBI API to:
+
+- Request protection quotes.
+- Receive unsigned purchase transactions.
+- Submit signed transactions.
+- Retrieve protection status and settlement results.
+
+**On-chain Integration**
+
+The partner exposes position data through the `get_position` function. TOSBI uses this data for pricing, purchase verification, and settlement involving position status.
+
+The partner may implement the Position Interface directly in its smart contract or through a separate adapter contract. See Section 7 for integration options.
+
+#### System Boundaries
+
+TOSBI has read-only access to the partner's position data. It does not modify, close, or liquidate trading positions.
+
+The Pricer calculates premiums and signs quotes. The Protection Vault verifies quotes and enforces settlement and payout rules.
+
+The Keeper automates settlement but does not determine payout amounts or have exclusive settlement rights. Other callers may trigger settlement under the same contract rules.
 
 ### 2.2. On-chain Components
 
