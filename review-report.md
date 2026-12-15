@@ -6,7 +6,7 @@ Documentation review only. No partner sign-off, CI result, deployment attestatio
 
 Docs started at 21352cc7843108a0e44095dbdfa05b27431f197b771ca196aad011ffa652fa84 on docs/update-issues-22-25. Read AGENTS.md, WORK_TASK.md and github-issues-reference.md (draft requirements). Source TOSBI-PROJECT/tosbi sow2-implementation HEAD matched 8329542ff8bd2cf49f702d80b8898d7d407aa7c8. Paths below use V = contracts/protection/src, W = pricer/src, T = docs in tosbi-tdd-main.zip (ba7e8bbf93fe3e7350a0a583646bc9a7b00adec5, AGENTS.md and README.md reviewed). TDD README targets older 13b65c8. Use pinned code for behavior.
 
-Gate order is accuracy, completeness, clarity, consistency, relevance, safety disclosure, source verification. P = PASS for documentation, B = BLOCKED for the named dependency. Each row records the finding and result after revision and second review. Latest row is the checkpoint. Continue in numerical order, then review across sections.
+Gate order is accuracy, completeness, clarity, consistency, relevance, safety disclosure, source verification. P = PASS for documentation, B = BLOCKED for the named dependency. Each row records the finding and result after revision and second review. All seven sections saved and reviewed through c51a2d4. Final revisions below supersede that checkpoint.
 
 | Section and source map | Gates | Finding and recheck |
 | --- | --- | --- |
@@ -17,3 +17,15 @@ Gate order is accuracy, completeness, clarity, consistency, relevance, safety di
 | 5 · W/worker.ts routes, service.ts makeQuote, quote.ts, chain.ts submit, keeper.ts, V/lib.rs finish, oracle.rs, pricer/test/service.test.ts, T/api.md, #25/#26/#32/#38 | P P P P P P P | Major · Missing late-call distinction and ambiguous success. Traced settle vs settle_early and receipt branches again. Checked all routes. TDD generic 200 rejection includes detail, quote catch omits it. TDD u64 read is limited to 19 digits by Worker. No SDK or history API assumed. |
 | 6 · V/test/{binding,early,settle}.rs, pricer/test/keeper.test.ts, pricer/scripts/e2e.ts, T/testing.md and T/sow3-mainnet.md conformance, #24/#38 | P B P P P B B | Blocker · Separate current b9 whole-cover expectation from proposed one-unit test. Rechecked strict threshold and scoped debit to tUSDC. D1 and D4 block acceptance, no suite execution claimed. |
 | 7 · README.md deployment, pricer/wrangler.jsonc, W/service.ts, V/lib.rs Params and window_for, T/deployment.md, #21/#23/#31 | P B P P P P B | Major · “demo uses” implied live confirmation. Matched mock, issuer and vault to configuration and explicitly qualified runtime. No launch caps inferred. D3–D4 open. |
+
+## Final Cross-section Review
+
+Technical pass · PASS for the documented baseline. Major finding in §§4–6 resolved. The read parser allows uppercase hex, makeQuote requires lowercase and the test incorrectly called the field a quote ID. Rechecked positionId, position_id and the decimal receipt ID. Qualified the Keeper schedule against wrangler.jsonc. Rechecked early fallback (degraded remains false), activation, expiry and reserve release against V/lib.rs and V/test/early.rs. SOW2 describes a two-hour fallback and five-minute target. The code reads stale_max and still requires a last price. The target is no guarantee.
+
+Partner walkthrough · PASS with external dependencies. Traced discovery, isolated source selection, account and trustline, ABI, terms, signer, receipt, settlement and ledger evidence. Major finding in §5 resolved by retaining the hash before submit so a timeout can be reconciled. Distinguished payout result from purchase ID and nested rejected.needs. Checked diagram edges against calls and kept mock actions separate. Draft #24–26 capabilities are unnecessary for this HTTP flow.
+
+Runtime acceptance · BLOCKED. Read-only web retrieval of demo state and vol-tables yielded no usable payload. No inference about uptime. No transactions, faucet calls, test runs or deployment changes. Static test inspection cannot establish deployed behavior. See [open items](unresolved-decisions.md).
+
+## Final Editorial Review
+
+PASS for English documentation. Replaced “expose Section 4 directly” with “expose the interface in Section 4 directly” and “Show the binding limit” with “Explain which limit blocked the purchase.” Rechecked the revised paragraphs against the technical pass. Preserved code spans, signatures, numeric thresholds, error semantics and the real-position restriction. Checked seven headings in order, table widths, JSON parsing, 64-character ID, 125 tUSDC example, API paths and pinned source paths. No new runtime claims. Awaiting owner review.

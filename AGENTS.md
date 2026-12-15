@@ -97,8 +97,6 @@ Giữ một checkpoint ngắn trong Section 8 hoặc review-report.md: section, 
 ## 8. Trạng thái và handoff hiện tại
 
 - Cấu trúc 7 section và hướng viết mới: người dùng đã đồng ý lưu làm quy tắc biên soạn.
-- Tất cả section 1–7: chưa bắt đầu viết guide mới.
-- Source baseline: `sow2-implementation@8329542ff8bd2cf49f702d80b8898d7d407aa7c8`.
-- Issue reference: 10 issues đã lưu; #38 partial reduction policy chưa được xác nhận. Chưa xác minh CI/runtime hoặc deployment khớp baseline.
-- Workflow tự động đã được người dùng đồng ý chuẩn bị: đọc WORK_TASK.md khi được giao thực thi trong Work. Work viết guide trực tiếp bằng tiếng Anh; thêm Final Editorial Review sau technical/cross-section review. Chưa chạy Work, chưa tạo guide hoặc review report.
-- Việc tiếp theo: giao WORK_TASK.md cho Work; bắt đầu preflight và Section 1 — Introduction.
+- Đã viết và self-review 7/7 section, Final Cross-section Review và Final Editorial Review. Bản tiếng Anh chờ người dùng duyệt.
+- Baseline sow2-implementation@8329542ff8bd2cf49f702d80b8898d7d407aa7c8. Xem [review report](review-report.md) và [D1–D4](unresolved-decisions.md).
+- Tiếp theo: chốt #38 và partner, xác minh runtime, CI và evidence trước khi bật real positions. Chưa xác nhận partner-ready.

@@ -2,9 +2,9 @@
 
 ## 1. Introduction
 
-**Draft for Stellar Testnet.** Traders can buy capped protection against a price drop on a LONG position or a price rise on a SHORT position. The trader pays a premium and fee up front. The Protection Vault reserves the maximum payout and transfers any amount due in Testnet tUSDC at settlement.
+**Draft for Stellar Testnet.** Traders can buy capped protection against a price drop on a LONG position or a price rise on a SHORT position. The trader pays the premium and fee at purchase. The Protection Vault reserves the maximum payout and transfers any amount due in Testnet tUSDC at settlement.
 
-A PerpDEX can offer this flow alongside an open position. Trading stays on the PerpDEX. TOSBI reads the position, prices the cover and settles it using oracle and position data. Protection does not prevent liquidation or guarantee recovery of trading losses.
+Offer protection from the open position in your trading UI. Trading stays on the PerpDEX. TOSBI reads the position, prices the cover and settles it using oracle and position data. Protection does not prevent liquidation or guarantee recovery of trading losses.
 
 Use the Mock PerpDEX to exercise the flow. You can also check your own position data against Section 4. Keep purchases against real partner positions disabled until the settlement and deployment checks in Sections 6 and 7 pass.
 
@@ -35,9 +35,9 @@ Before connecting the trading UI, agree on a Testnet environment and record the 
 
 | Owner | Ready when |
 | --- | --- |
-| PerpDEX | Choose Native if the trading contract can expose Section 4 directly. Otherwise supply a partner-owned adapter that reads authoritative state, keeps a stable ID mapping and exposes terminal data. Include its mapping logic in review. |
+| PerpDEX | Choose Native if the trading contract can expose the interface in Section 4 directly. Otherwise supply a partner-owned adapter that reads authoritative state, keeps a stable ID mapping and exposes terminal data. Include its mapping logic in review. |
 | PerpDEX | Provide a technical contact, contract ID, asset mapping and reproducible LONG and SHORT fixtures. Confirm how to reduce, close and liquidate them in a test environment. |
-| TOSBI | Confirm the Section 7 connection details, configure the Worker for that source, allowlist it in the vault and verify the asset, price feed, Pricer key and duration buckets. |
+| TOSBI | Confirm the Section 7 connection details, configure the Worker for that source, verify allowlisting in the isolated environment and check the asset, price feed, Pricer key and duration buckets. |
 | Both teams | Identify who supplies protection capital. Check that the vault has room for the intended payout under its available balance, reservations, pending withdrawals and risk limits. Confirm who monitors Keeper failures. |
 | Trading UI | Use a funded Stellar Testnet account with XLM for fees and reserves, a wallet that signs transaction XDR for that network, and a trustline to the confirmed tUSDC issuer. Connect the position owner’s account. It needs enough tUSDC for premium and fee. |
 
@@ -51,7 +51,7 @@ Native contracts and adapters must expose the same read-only Soroban interface. 
 fn get_position(env: Env, position_id: BytesN<32>) -> Position;
 ```
 
-Use a stable 32-byte ID unique within the contract. Preserve leading zeros. Send 64 lowercase hexadecimal characters over HTTP without a prefix. Do not reuse an ID when a trader reopens a position.
+Both the Worker and vault must be able to read without a trader signature. Use a stable 32-byte ID unique within the contract. Preserve leading zeros. Send 64 lowercase hexadecimal characters over HTTP without a prefix. Do not reuse an ID when a trader reopens a position.
 
 | Position field | Soroban type | Meaning |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ Use exact field names and numeric enum values. Times are Unix seconds. Scale qua
 - On close or liquidation, write the terminal status and both `Some` values atomically. Keep the record readable through settlement.
 - Fail for unknown IDs. The vault maps a failed read to `PositionUnavailable` at purchase and `NotClosed` during early settlement.
 
-At purchase the vault requires Open, matching owner, asset and direction, `size >= qty` and ledger time at least `open_ts + min_position_age`. The absolute mark change times 10,000 must be at most `p_start × mark_tol_bps`. Here `p_start` is the partner mark at quote time. See Section 5 for the consequences of reducing below `qty`. The vault does not independently validate the starting mark against Reflector.
+At purchase the vault requires Open, matching owner, asset and direction, `size >= qty` and ledger time at least `open_ts + min_position_age`. The absolute change from the quoted mark times 10,000 must be at most `p_start × mark_tol_bps`. Here `p_start` is the partner mark at quote time. See Section 5 for the consequences of reducing below `qty`. The vault does not independently validate the starting mark against Reflector.
 
 ## 5. Protection Integration
 
@@ -81,9 +81,9 @@ Use JSON objects for POST requests. Preserve decimal strings for large integers 
 
 ### Select an open position
 
-Call `GET /api/state?addr=<G-account>`. Match `network`, `vault`, `perpdex` and `asset` (code, issuer, contract) to the agreed environment. Check `paused`, `config.params`, pool `state`, `exposure` and `wallet` (balance, reserved). Stop on a mismatch.
+Call `GET /api/state?addr=<G-account>`. Match `network`, `vault`, `perpdex` and `asset` (code, issuer, contract) to the agreed environment. If `paused` is true, disable purchases. Check `config.params`, pool `state`, `exposure` and `wallet` (balance, reserved). Stop on a mismatch.
 
-Read `GET /api/position?id=<hex>` and verify Section 4 against the connected account. Use the partner's trading actions to manage positions. The Worker’s `/api/tx` actions `open`, `reduce`, `close` and `liquidate` assume the mock contract.
+Read `GET /api/position?id=<hex>` and check the fields in Section 4 and match the owner to the connected account. Use the partner's trading actions to manage positions. The Worker’s `/api/tx` actions `open`, `reduce`, `close` and `liquidate` assume the mock contract.
 
 ### Request and display a quote
 
@@ -110,7 +110,7 @@ Match `quote.vault`, `perpdex`, `position_id`, `trader`, `asset` and `direction`
 
 Decode the envelope for the agreed network. Check the owner as source, fee, authorization entries and single vault invocation `buy_protection(quote, sig)` against the displayed terms and signature. Reject unexpected operations or transfers. The Pricer signs the quote. The wallet signs the transaction. If the trader cancels, stop.
 
-Send `POST /api/submit` with `{"xdr":"<signed base64 transaction>"}`. Save the transaction hash. The Worker polls up to 20 times for PENDING or DUPLICATE. A receipt contains `hash`, `status` and, when available, `ledger`, `createdAt` and `result`.
+Compute and retain the transaction hash before sending. Submit the signed envelope via `POST /api/submit` with `{"xdr":"<signed base64 transaction>"}`. The Worker polls up to 20 times for PENDING or DUPLICATE. A receipt contains `hash`, `status` and, when available, `ledger`, `createdAt` and `result`.
 
 For a purchase, require SUCCESS and confirm the vault record. Store the returned `result` as the decimal u64 protection ID alongside network, vault, PerpDEX, position ID, trader and purchase hash. Never infer it from `nextId`. On FAILED inspect the ledger failure. On NOT_FOUND, timeout, missing result or any uncertain status, reconcile by transaction hash through RPC before trying again.
 
@@ -118,11 +118,11 @@ For a purchase, require SUCCESS and confirm the vault record. Store the returned
 
 | Response | UI action |
 | --- | --- |
-| HTTP 200 with `rejected.name` and `needs` (additional signer addresses) | Stop. For AuthRequired check the source and required signers. Quote rejections omit the optional diagnostic `detail`. |
+| HTTP 200 with `rejected.name` and `rejected.needs` (additional signer addresses) | Stop. For AuthRequired check the source and required signers. Quote rejections omit the optional diagnostic `detail`. |
 | PositionTooNew, MarkMoved, QuoteExpired | Wait for minimum age or refresh the mark, then request fresh terms. |
 | AlreadyCovered, NonceUsed | Reconcile the previous purchase first. One active protection per PerpDEX and position ID. |
 | PositionUnavailable, PositionNotOpen or owner, asset, direction or size mismatch | Reload the position and check the mapping. |
-| InsufficientCapital, WalletCapExceeded, UtilizationCap, ConcentrationCap | Show the binding limit. Reduce requested cover or wait for capacity. |
+| InsufficientCapital, WalletCapExceeded, UtilizationCap, ConcentrationCap | Explain which limit blocked the purchase. Reduce requested cover or wait for capacity. |
 | Paused, AssetDisabled, PerpdexNotAllowed | Disable purchase and confirm configuration with TOSBI. |
 | HTTP 400 with `error` | Check inputs, account funding, open status, notional and liquidity limits. |
 | HTTP 503 with `error` | Position, price or risk data may be unavailable. Respect any volatility pause and retry later. |
@@ -132,10 +132,10 @@ For a purchase, require SUCCESS and confirm the vault record. Store the returned
 
 Read `GET /api/protection?id=<decimal>` with 1–19 digits. The vault returns an optional record. Treat a missing record as unconfirmed. Show Active (0) with `max_payout` and `t_expire`. Coverage starts at `t_active = t_mint + activation_delay`. Expiry is `t_mint + duration`. Active can include the activation delay or a pending settlement after expiry.
 
-The Keeper is scheduled every minute and checks for due protections. A funded caller can also request `POST /api/tx` with `{"source":"<G-account>","action":"settle","id":"42"}`, sign the returned `tx` and submit as above. For eligible early settlement use `settle_early`. The return value is the payout.
+The reference configuration schedules the Keeper every minute to check for due protections. A funded caller can also request `POST /api/tx` with `{"source":"<G-account>","action":"settle","id":"42"}`, sign the returned `tx` and submit as above. For eligible early settlement use `settle_early`. On successful settlement, `result` is the raw payout, not a new protection ID.
 
 - At or after expiry, `settle` uses the oracle average over the stored window ending at expiry. With no valid average, retry on OracleStale. From `t_expire + stale_max` the vault can use the last price and mark settlement degraded. Without that price it still returns OracleStale.
-- Before expiry the Keeper requests early settlement for Closed, Liquidated or Open with `size < qty`. The vault uses close time (current time if absent) or current time for reduction. If that timestamp reaches expiry, the vault uses normal settlement. Before activation it yields zero. Otherwise the vault uses the oracle price at that time or the latest price if absent. For a terminal position it accepts a close price within `close_tol_bps` of that reference.
+- Before expiry the Keeper requests early settlement for Closed, Liquidated or Open with `size < qty`. The vault uses close time (current time if absent) or current time for reduction. If that timestamp reaches expiry, the vault uses normal settlement. An event before activation pays zero. Otherwise the vault uses the oracle price at that time or the latest price if absent. For a terminal position it accepts a close price within `close_tol_bps` of that reference. Otherwise it uses the reference. A latest-price fallback here does not set `degraded`.
 - **Real-position restriction.** A reduction below covered quantity can settle the entire protection. Normal expiry ignores a prior close. Early settlement lacks strict close-time bounds, identity and allowlist rechecks and a close-time average. A late `settle_early` call can still use a pre-expiry close while `settle` uses expiry prices. Together with the starting-mark limitation in Section 4, these can change the payout. Keep real positions disabled pending Section 6 verification.
 
 For Settled (1), display `settle_price` and `payout`. The adverse gap is start minus settlement for LONG and settlement minus start for SHORT. A nonpositive gap pays zero. Otherwise payout in raw units is `min(max_payout, floor(qty × gap / 10000000))`. The vault clears the full reservation, deducts only the payout from capital and transfers positive payouts to the trader. A repeat call fails with AlreadySettled.
@@ -144,14 +144,14 @@ Match `GET /api/settled-events` rows by `protection_id` for `early`, `degraded` 
 
 ## 6. Integration Testing
 
-These are expected results. Run controlled cases with the mock first. Test the partner interface separately using isolated fixtures.
+The table lists expected results for the reference implementation. Run controlled cases with the mock first. Test the partner interface separately using isolated fixtures.
 
 | Case | Expected result |
 | --- | --- |
 | Read known and unknown IDs | Compare every Section 4 field with the source trade. Check leading zeros, updated marks, reduced size and atomic close and liquidation records. An unknown ID fails. |
 | Buy separately for LONG and SHORT | Use eligible positions and available capacity. Verify lower LONG and higher SHORT boundaries, signed terms, premium plus fee debit, Minted event, Active record and reservation increase by the cap. |
 | Settle each direction | Exercise a fall for LONG and a rise for SHORT. Check Section 5 arithmetic against the settlement price, trader credit and reserve release. Repeat with favorable, flat and beyond-cap prices for zero, zero and capped payouts. |
-| Invalid input or state | Uppercase hex letters in quote IDs, excess precision and excess notional give 400. A too-young position fails simulation with PositionTooNew. A changed owner or insufficient size after quoting must prevent purchase. |
+| Invalid input or state | Uppercase hex letters in `positionId` on `/api/quote`, excess precision and excess notional give 400. A too-young position fails simulation with PositionTooNew. A changed owner or insufficient size after quoting must prevent purchase. |
 | Authorization and limits | Reject unsigned purchases, expired quotes, duplicate cover and excess wallet or pool exposure. Verify no new record or tUSDC debit. |
 | Timing and recovery | Expect NotExpired before expiry and NotClosed for early settlement of an unchanged open position. Test stale retries and degraded fallback. A second settlement cannot pay twice. |
 | Close or liquidate | Before activation expect zero. After activation but before expiry test an in-tolerance price and an outlier against the reference. Verify the Keeper transaction and early flag. |
@@ -162,9 +162,9 @@ These are expected results. Run controlled cases with the mock first. Test the p
 - A one-unit reduction in raw size must not trigger a full payout. Agree on the treatment of remaining cover first.
 - A pre-expiry close must follow the close path even if processed after expiry. A failed position read must leave expiry settlement available.
 - Validate close prices against a close-time average without a latest-price fallback. Require `t_mint < close_ts <= now`, unchanged owner, asset and direction, and an eligible source.
-- Check the starting mark against a timestamp-validated Reflector record.
+- Require the starting mark to fall within the agreed `mark_tol_bps` of a timestamp-validated Reflector record. Confirm freshness and rounding rules with TOSBI.
 
-For each run record the network, contract IDs, build, ledger, position and protection IDs, transaction hashes, events and before/after balances. Accept a scenario only when ledger evidence matches the expected state and amount.
+For expiry runs, measure settlement time from expiry. Use five minutes as a performance target. Oracle delays can extend the wait. For each run, record the network, contract IDs, build, ledger, position and protection IDs, transaction hashes, events and before/after balances. Accept a scenario only when ledger evidence matches the expected state and amount.
 
 ## 7. Testnet Configuration & References
 
