@@ -93,26 +93,24 @@ PerpDEX can implement the Position Interface in its own contract or in a separat
 
 | Component | Description |
 |---|---|
-| PerpDEX Trading Interface | Allows traders to request quotes, purchase protection, and track protection status. |
-| Trader Wallet | Authenticates and signs trader transactions. |
-| TOSBI Worker API | Handles quote requests, transaction preparation, signed transaction submission, and protection data queries. |
-| TOSBI Pricer | Calculates and signs protection quotes using position data, protection parameters, and vault state. |
-| TOSBI Keeper | Monitors protection and position states and submits settlement transactions automatically. |
-| Stellar RPC | Reads on-chain data, simulates transactions, and submits transactions to Stellar Testnet. |
+| PerpDEX Trading Interface | Allows traders to buy and track protection. |
+| Trader Wallet | Signs trader transactions. |
+| TOSBI Worker API | Provides HTTP endpoints for protection services. |
+| TOSBI Pricer | Calculates and signs protection quotes. |
+| TOSBI Keeper | Monitors protections and submits settlement transactions automatically. |
+| Stellar RPC | Reads on-chain data, simulates and submits transactions. |
 
-The HTTP API, Pricer, and Keeper run within the TOSBI Worker. Traders sign their own protection purchase transactions.
+The HTTP API, Pricer, and Keeper run within the TOSBI Worker.
 
 #### On-chain Components
 
 | Component | Description |
 |---|---|
-| PerpDEX Position Contract | Manages trading position data and state. |
-| Position Interface | Provides read access to PerpDEX position data. |
-| TOSBI Protection Vault | Verifies signed quotes and positions, manages protection and reserved capital, and executes settlement and payouts. |
-| Reflector Oracle | Provides settlement price data through the SEP-40 interface. |
-| tUSDC Token Contract | Stellar Asset Contract used for protection purchase and payout transfers. |
-
-The Protection Vault executes settlement and calculates payouts. The Keeper triggers settlement without determining the payout amount.
+| PerpDEX Position Contract | Stores and manages trading positions. |
+| Position Interface | Provides read access to position data. |
+| TOSBI Protection Vault | Verifies quotes and positions, manages protection and reserved capital, calculates payouts, and executes settlement. |
+| Reflector Oracle | Provides price data through the SEP-40 interface. |
+| tUSDC Token Contract | Stellar Asset Contract for premium, fee, and payout transfers. |
 
 ### 2.3. Integration Points
 
