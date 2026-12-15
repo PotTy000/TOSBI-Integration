@@ -5,7 +5,8 @@
 ## 1. Nguồn và cách sử dụng
 
 - Nguồn: 10 ảnh chụp GitHub Issues do người dùng cung cấp ngày 2026-12-15: `IMG_0218.png` (Issue #37), `IMG_0219.png` và `IMG_0220.png` (Issue #38), `IMG_0221.png` (Issue #22), `IMG_0222.png` (Issue #23), `IMG_0224.png` (Issue #24), `IMG_0226.png` (Issue #32), `IMG_0227.png` (Issue #25), `IMG_0228.png` (Issue #26), `IMG_0229.png` (Issue #21).
-- Cả chín issue hiển thị trạng thái Backlog trong ảnh. Issue #38 và #32 có ghi chú Draft: được viết trước khi tài liệu SOW3 được chốt. Ảnh #24 chỉ hiển thị phần cuối ghi chú yêu cầu xác nhận scope trước khi bắt đầu.
+- Bổ sung 8 ảnh do người dùng cung cấp ngày 2026-12-15: `IMG_0231.png`–`IMG_0232.png` (#22), `IMG_0233.png`–`IMG_0234.png` (#23), `IMG_0235.png`–`IMG_0236.png` (#24), `IMG_0237.png`–`IMG_0238.png` (#25). Các ảnh mới hiển thị đầy đủ Description và Guideline của bốn issue này, đồng thời xác nhận ghi chú Draft.
+- Cả chín issue hiển thị trạng thái Backlog trong ảnh. Issue #22, #23, #24, #25, #32 và #38 có ghi chú Draft: được viết trước khi tài liệu SOW3 được chốt; cần xác nhận scope trước khi bắt đầu.
 - Chưa xác minh trực tiếp URL/repository chứa issue gốc, comments, lịch sử thay đổi hoặc trạng thái hiện tại qua GitHub.
 - Khi làm việc với PerpDEX Integration, đọc file này cùng [AGENTS.md](AGENTS.md), [perpdex-integration-plan.md](perpdex-integration-plan.md), [perpdex-testnet-integration-guide.md](perpdex-testnet-integration-guide.md), TDD, SOW chính thức và live source code.
 - Nội dung dưới đây ghi lại requirements từ ảnh; không phải bằng chứng đã merge, test, deploy hoặc freeze interface. Nếu issue gốc thay đổi hoặc nguồn mâu thuẫn, xác minh lại và hỏi người dùng.
@@ -112,8 +113,9 @@ Chưa có bằng chứng trong ảnh rằng các điều kiện này đã đạt
 
 TOSBI chỉ đọc positions thông qua `get_position(position_id) -> Position`. Launch partner phải implement interface này trong contract của mình hoặc deploy adapter contract đọc state của PerpDEX và trả về cùng cấu trúc `Position`. Cần chọn partner và phương án tích hợp; phần còn lại của Sprint 3 phụ thuộc vào quyết định này.
 
-- Nguồn: ảnh `IMG_0221.png` do người dùng cung cấp.
-- Status: Backlog (theo ảnh).
+- Nguồn: `IMG_0221.png`; bổ sung `IMG_0231.png` và `IMG_0232.png`.
+- Status: Backlog (theo ảnh); labels: `contract`, `decision`, `draft`; milestone: Sprint 3 (SOW 3).
+- Draft: written before the SOW 3 document is final. Confirm the scope against it before starting.
 - Week: 1 of Sprint 3.
 - Depends on: none.
 - TDD references: `smart-contract.md#perpdex-interface-position-adapter`, `sow3-mainnet.md#partner-conformance-suite-24`.
@@ -155,10 +157,10 @@ Phần này ghi lại phạm vi làm việc đã được người dùng cung c�
 | Issue | Nội dung được tham chiếu | Trạng thái xác minh |
 | --- | --- | --- |
 | #21 | Decision D-6: guarded launch limits | Description và Guideline từ `IMG_0229.png`; chưa xác minh quyết định Mainnet hoặc deployment |
-| #22 | Decision D-7: launch partner và phương án expose positions | Description và Guideline đã ghi lại từ `IMG_0221.png`; chưa kiểm tra live issue hoặc quyết định D-7 |
-| #23 | Pre-mainnet hardening review và tagged release | Description và Guideline từ `IMG_0222.png`; upgrade rule chỉ có tham chiếu trong #38, chưa thấy trong ảnh #23 |
-| #24 | Partner conformance test suite for `get_position` | Description và Guideline từ `IMG_0224.png`; chưa xác minh live hoặc implementation |
-| #25 | TypeScript SDK | Description và Guideline từ `IMG_0227.png`; chưa xác minh implementation |
+| #22 | Decision D-7: launch partner và phương án expose positions | Description và Guideline đối chiếu thêm `IMG_0231.png`–`IMG_0232.png`; Backlog/Draft theo ảnh; chưa kiểm tra live issue hoặc quyết định D-7 |
+| #23 | Pre-mainnet hardening review và tagged release | Description và Guideline đối chiếu thêm `IMG_0233.png`–`IMG_0234.png`; Backlog/Draft theo ảnh; upgrade rule chỉ có tham chiếu trong #38, chưa thấy trong ảnh #23 |
+| #24 | Partner conformance test suite for `get_position` | Description và Guideline đối chiếu thêm `IMG_0235.png`–`IMG_0236.png`; Backlog/Draft theo ảnh; chưa xác minh live hoặc implementation |
+| #25 | TypeScript SDK | Description và Guideline đối chiếu thêm `IMG_0237.png`–`IMG_0238.png`; Backlog/Draft theo ảnh; chưa xác minh live hoặc implementation |
 | #26 | Indexer: protections and settlements in D1, and the metrics API | Description và Guideline từ `IMG_0228.png`; chưa xác minh implementation |
 | #32 | Protection inside partner trading interface | Description và phần Guideline nhìn thấy trong `IMG_0226.png`; chưa xác minh live hoặc phần bị khuất |
 | #37 | Partner PerpDEX technical integration plan | Nội dung trong ảnh đã ghi lại; chưa kiểm tra live issue |
@@ -173,8 +175,9 @@ Không sử dụng tên issue tham chiếu để tự đặt ra requirements ch�
 
 Trước Mainnet, review Protection Vault theo written checklist, freeze contract dưới dạng tagged release và ghi lại WASM hash. Đây là internal review thay cho audit cho đến Build Award, đồng thời chuẩn bị package cho auditor sau này; không phải bằng chứng đã được third-party audit.
 
-- Nguồn: `IMG_0222.png`.
-- Status: Backlog (theo ảnh).
+- Nguồn: `IMG_0222.png`; bổ sung `IMG_0233.png` và `IMG_0234.png`.
+- Status: Backlog (theo ảnh); labels: `contract`, `draft`; milestone: Sprint 3 (SOW 3).
+- Draft: written before the SOW 3 document is final. Confirm the scope against it before starting.
 - Week: 1 of Sprint 3.
 - Depends on: none.
 - TDD references: `smart-contract.md`, `testing.md`.
@@ -202,12 +205,12 @@ Trước Mainnet, review Protection Vault theo written checklist, freeze contrac
 
 Cung cấp test suite cho partner chạy với contract hoặc adapter của họ để chứng minh TOSBI đọc position chính xác trước khi tích hợp Mainnet. Suite cũng làm tài liệu tham chiếu cho các PerpDEX khác.
 
-- Nguồn: `IMG_0224.png`.
-- Status: Backlog (theo ảnh).
+- Nguồn: `IMG_0224.png`; bổ sung `IMG_0235.png` và `IMG_0236.png`.
+- Status: Backlog (theo ảnh); labels: `contract`, `docs`, `draft`; milestone: Sprint 3 (SOW 3).
+- Draft: written before the SOW 3 document is final. Confirm the scope against it before starting.
 - Week: 1 of Sprint 3.
 - Depends on: Issue #22 (D-7).
 - TDD references: `sow3-mainnet.md#partner-conformance-suite-24`, `smart-contract.md#perpdex-interface-position-adapter`.
-- Phần cuối ghi chú trong ảnh yêu cầu xác nhận scope trước khi bắt đầu; phần đầu ghi chú không hiển thị.
 
 ### Guideline
 
@@ -291,10 +294,11 @@ Trước khi launch Mainnet trong SOW3, cần thống nhất giới hạn rủi 
 
 ### Description
 
-Cung cấp TypeScript SDK cho partner để lấy quote, thực hiện protection purchase và truy xuất thông tin protection mà không cần tự triển khai toàn bộ API calls và contract encoding.
+Cung cấp TypeScript SDK nhỏ cho partner để lấy quote, thực hiện protection purchase và theo dõi protection mà không cần tự triển khai Worker API hoặc contract encoding.
 
-- Nguồn: `IMG_0227.png`.
-- Status: Backlog (theo ảnh).
+- Nguồn: `IMG_0227.png`; bổ sung `IMG_0237.png` và `IMG_0238.png`.
+- Status: Backlog (theo ảnh); labels: `api`, `draft`; milestone: Sprint 3 (SOW 3).
+- Draft: written before the SOW 3 document is final. Confirm the scope against it before starting.
 - Week: 1 to 2 of Sprint 3.
 - Depends on: none (theo ảnh).
 - TDD references: `sow3-mainnet.md#typescript-sdk-25`, `api.md`, `smart-contract.md#errors`.
@@ -303,7 +307,7 @@ Cung cấp TypeScript SDK cho partner để lấy quote, thực hiện protectio
 
 - Package tại `tosbi/sdk`; tên package cần được thống nhất (ví dụ trong issue: `@tosbi/sdk`).
 - Sử dụng ESM, hỗ trợ browser và Node.js.
-- `getQuote()` và `submit()` sử dụng Worker API.
+- Các functions theo bảng trong TDD; `getQuote()` và `submit()` sử dụng Worker API.
 - `getProtection()` và `vaultState()` sử dụng generated Stellar contract bindings.
 - `listProtections()` sử dụng Indexer API của Issue #26.
 - Cung cấp một typed error class cho từng contract error name, xây dựng từ cùng danh sách `ERRORS` trong `pricer/src/chain.ts`.
