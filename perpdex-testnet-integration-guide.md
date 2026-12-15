@@ -170,7 +170,7 @@ flowchart TD
     Position -->|"Position data"| Pricer
     Vault -->|"Vault state and exposure"| Pricer
     Pricer -->|"Signed quote"| API
-    API -->|"Quote and unsigned transaction or rejection"| UI
+    API -->|"Quote response"| UI
 
     UI -->|"Unsigned transaction"| Wallet
     Wallet -->|"Signed transaction"| UI
@@ -214,8 +214,9 @@ The TOSBI Worker accesses smart contracts through Stellar RPC, which is not show
 ### 2.5. System Boundaries
 
 - PerpDEX manages trading positions. The Protection Vault stores protection state and settlement results.
-- TOSBI reads position data through the Position Interface without modifying trading positions.
+- TOSBI reads position data through the Position Interface without modifying trading positions during protection operations.
 - PerpDEX trading contracts do not need to implement protection pricing, settlement, or payout logic.
+- Protection purchases require an allowlisted Position Interface contract.
 - Protection purchases require trader authorization and a valid quote signed by the TOSBI Pricer.
 - Anyone can trigger settlement if the Protection Vault conditions are met.
 
