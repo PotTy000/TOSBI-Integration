@@ -309,6 +309,24 @@ Direct browser requests to the Worker API from a different origin require cross-
 
 PerpDEX can use Freighter or another compatible wallet.
 
+### 4.5. Integration Configuration
+
+| Provider | Required information |
+|---|---|
+| TOSBI | Worker API base URL, Stellar Testnet network configuration, Protection Vault contract ID, Reflector Oracle contract ID, tUSDC asset code, issuer, token contract ID, supported assets, and protection parameters. |
+| PerpDEX | Position Interface contract ID, integration option, supported assets, mark price source, Position Interface documentation, and Testnet trading interface access details. |
+
+Before integration testing:
+
+- The Position Interface contract must be allowlisted in the Protection Vault.
+- The TOSBI Worker must use the correct Position Interface and Protection Vault contract IDs.
+- Selected assets must be enabled in the Protection Vault, supported by the Pricer, and have price data available from Reflector Oracle.
+- All components must use the same network configuration and tUSDC asset.
+
+Both parties must identify technical contacts for configuration, testing, and integration support.
+
+See Section 8 for Testnet connection details and reference resources.
+
 ## 5. Giao diện kỹ thuật (Technical Interfaces)
 
 **Mục tiêu:** Cung cấp đủ technical context để Developer và AI Coding Agent triển khai kết nối chính xác.
