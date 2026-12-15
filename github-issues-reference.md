@@ -269,14 +269,17 @@ Trước khi launch Mainnet trong SOW3, cần thống nhất giới hạn rủi 
 - Nguồn: `IMG_0229.png`.
 - Status: Backlog (theo ảnh).
 - Week: 1 of Sprint 3.
-- TDD references: `sow3-mainnet.md`, `decisions-and-risks.md`, `smart-contract.md`.
+- Depends on: none (theo ảnh).
+- TDD references: `sow3-mainnet.md#mainnet-readiness-plan-sow-section-8`, `smart-contract.md#parameters`, `decisions-and-risks.md`.
 
 ### Guideline
 
-- Xác định launch limits cho `a_max`, `wallet_cap_max`, `util_cap_bps`, `side_cap_bps` và `asset_cap_bps`.
-- Thống nhất supported assets và protection durations.
-- Thống nhất `record_cap_bps` và số lượng oracle records tối thiểu.
-- Ghi nhận các quyết định về giới hạn launch trước khi đưa hệ thống lên Mainnet.
+- Thống nhất pool size do partner cấp vốn, `a_max`, `wallet_cap_max` và các giá trị thực tế của `util_cap_bps`, `side_cap_bps`, `asset_cap_bps` (issue ghi Testnet đang dùng 100% cho ba caps này).
+- Chọn assets và durations được cung cấp khi launch; ưu tiên phạm vi nhỏ, có thể bắt đầu với một asset.
+- Thống nhất `record_cap_bps` và minimum record count cho short cover (D-5).
+- Biểu diễn worst case bằng USDC: tổng payout tối đa Vault có thể đồng thời phải trả, theo ký hiệu trong issue là `min(pool, caps)`; ghi nhận giá trị trong quyết định. Đây không phải công thức tính tổng exposure đã được xác minh.
+- Thay đổi parameters sau launch thông qua `Change::Params` với timelock 300 giây theo requirement; bắt đầu với giới hạn chặt và mở rộng sau.
+- Ghi các giá trị đã thống nhất vào `docs/decisions-and-risks.md` (D-6) và parameter table trong `docs/sow3-mainnet.md`.
 
 ### Lưu ý xác minh
 
@@ -294,18 +297,18 @@ Cung cấp TypeScript SDK cho partner để lấy quote, thực hiện protectio
 - Status: Backlog (theo ảnh).
 - Week: 1 to 2 of Sprint 3.
 - Depends on: none (theo ảnh).
-- TDD references: `sow3-mainnet.md#typescript-sdk-25`.
+- TDD references: `sow3-mainnet.md#typescript-sdk-25`, `api.md`, `smart-contract.md#errors`.
 
 ### Guideline
 
-- Package tại `tosbi/sdk`; tên package cần được thống nhất.
+- Package tại `tosbi/sdk`; tên package cần được thống nhất (ví dụ trong issue: `@tosbi/sdk`).
 - Sử dụng ESM, hỗ trợ browser và Node.js.
 - `getQuote()` và `submit()` sử dụng Worker API.
 - `getProtection()` và `vaultState()` sử dụng generated Stellar contract bindings.
 - `listProtections()` sử dụng Indexer API của Issue #26.
-- Cung cấp typed error class cho từng contract error name tương ứng với danh sách `ERRORS`.
-- SDK không giữ private keys hoặc tự ký transaction; trader ký bằng wallet.
-- Có unit tests, Testnet E2E test và README.
+- Cung cấp một typed error class cho từng contract error name, xây dựng từ cùng danh sách `ERRORS` trong `pricer/src/chain.ts`.
+- SDK không giữ private keys; trả về unsigned transactions để trader ký bằng wallet.
+- Tests first với fake fetch; một E2E run trên Testnet; README có ví dụ 20 dòng về việc thêm Protect button.
 
 ### Lưu ý xác minh
 
@@ -317,20 +320,26 @@ Cung cấp TypeScript SDK cho partner để lấy quote, thực hiện protectio
 
 ### Description
 
-Index protection và settlement events vào Cloudflare D1 để cung cấp trader protection history và adoption metrics.
+Theo Description, Stellar RPC chỉ giữ events khoảng 7 ngày nên cần kho dữ liệu riêng. Index `Minted` và `Settled` events vào Cloudflare D1 để cung cấp trader protection history và adoption metrics của SOW3: purchases, unique và repeat traders, premiums, payouts, loss ratio.
 
 - Nguồn: `IMG_0228.png`.
 - Status: Backlog (theo ảnh).
 - Week: 1 to 2 of Sprint 3.
+- Depends on: none (theo ảnh).
+- TDD references: `sow3-mainnet.md#indexer-tables-d1-26`, `sow3-mainnet.md#metrics-api-26`, `database.md`.
 
 ### Guideline
 
-- Lưu dữ liệu từ `Minted` và `Settled` events vào D1, bao gồm settlement price, payout, `early`, `degraded` và transaction hash.
-- Cung cấp `GET /api/protections?trader=G...` cho trader protection history.
-- Cung cấp `GET /api/metrics?from=&to=` cho adoption metrics.
+- Tạo migration `pricer/migrations/0002_indexer.sql` với các tables trong TDD. Amounts lưu dưới dạng decimal strings.
+- Cron mỗi phút: gọi `getEvents` cho Vault từ ledger cursor đã lưu; upsert `protections` khi nhận `Minted` và đọc thêm các fields từ `protection(id)`; update khi nhận `Settled` (price, payout, `early`, `degraded`, transaction). Chỉ lưu cursor sau cùng để khi crash sẽ đọc lại events thay vì bỏ sót.
+- Cung cấp `GET /api/protections?trader=G...` cho trader protection history và `GET /api/metrics?from=&to=` cho adoption metrics.
+- Áp dụng cùng conventions với keeper routes: GET only, bound SQL parameters và `limit` qua `parseLimit`.
+- Tests first: kiểm thử event-to-row mapping bằng fixtures, kiểm thử metrics trên bảng dữ liệu tạo sẵn. Repeat trader được định nghĩa là trader có hơn một purchase trong khoảng thời gian truy vấn.
+- Backfill: lần chạy đầu tiên bắt đầu từ deploy ledger của Vault.
 
 ### Lưu ý xác minh
 
+- Thời gian lưu events khoảng 7 ngày là mô tả trong issue; chưa xác minh retention của RPC đang dùng. Cần kiểm tra khả năng backfill nếu deploy ledger đã nằm ngoài retention window.
 - Các endpoint trên là requirements, không phải bằng chứng API đã hoạt động hoặc đã được deploy.
 - `listProtections()` trong #25 phụ thuộc vào Indexer API của #26.
 - Section 5.2.5 chỉ mô tả query interfaces đã được xác minh; không đưa hai endpoint dự kiến vào danh sách API hiện có. Adoption metrics không phải interface bắt buộc cho Testnet partner integration.
