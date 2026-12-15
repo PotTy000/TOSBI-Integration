@@ -549,3 +549,88 @@ All payments use tUSDC. Fee distribution follows the Vault configuration.
 - Protection remains subject to the activation delay after purchase.
 
 See Section 6 for activation and lifecycle rules.
+
+#### Protection Tracking
+
+The partner UI retrieves protection records through `@tosbi/sdk`.
+
+| Function | Description | Data Source |
+|---|---|---|
+| `getProtection(id)` | Reads the current protection state. | Protection Vault |
+| `listProtections(trader)` | Retrieves protection history. | Indexer API |
+
+**Sequence Diagram**
+
+```mermaid
+sequenceDiagram
+    actor T as Trader
+    participant UI as Partner UI
+    participant SDK as @tosbi/sdk
+    participant RPC as Stellar RPC
+    participant V as Protection Vault
+    participant API as Indexer API
+    participant DB as Cloudflare D1
+
+    T->>UI: View protection history
+    UI->>SDK: listProtections(trader)
+    SDK->>API: GET /api/protections?trader=...
+    API->>DB: Query protection records
+    DB-->>API: Protection records
+    API-->>SDK: Protection list
+    SDK-->>UI: Protection list
+
+    T->>UI: View protection details
+    UI->>SDK: getProtection(id)
+    SDK->>RPC: Read contract
+    RPC->>V: protection(id)
+    V-->>RPC: Protection record
+    RPC-->>SDK: Contract data
+    SDK-->>UI: Protection details
+    UI-->>T: Protection details
+```
+
+**Flow**
+
+1. The partner UI calls `listProtections(trader)`.
+2. The SDK sends a request to `GET /api/protections?trader=...`.
+3. The Indexer API queries Cloudflare D1 and returns the protection list.
+4. The partner UI calls `getProtection(id)` to check the current protection state.
+5. The SDK calls `protection(id)` using Stellar Contract Bindings through Stellar RPC.
+6. The UI displays the protection details.
+
+**Protection Status**
+
+| Status | Value | Description |
+|---|---|---|
+| `Active` | 0 | Protection has not been settled. |
+| `Settled` | 1 | Protection has been settled. |
+
+The status remains `Active` before activation and after expiry until settlement occurs.
+
+**Protection Information**
+
+| Information | Data Field |
+|---|---|
+| Protection ID | `id` |
+| Position ID | `position_id` |
+| Status | `status` |
+| Activation Time | `t_active` |
+| Expiration Time | `t_expire` |
+| Maximum Payout | `max_payout` |
+| Settlement Price | `settle_price` |
+| Payout | `payout` |
+| Settlement Transaction | `settle_tx` from the Indexer |
+
+The partner UI displays the Protected badge, expiration time, and maximum payout for protected positions.
+
+After settlement, the UI displays the payout and settlement transaction link when available from the Indexer.
+
+**Tracking Rules**
+
+- The Protection Vault is the source of truth for protection status.
+- Indexed records may lag behind on-chain data.
+- Use `getProtection(id)` for current protection status.
+- Use `listProtections(trader)` for protection history.
+- Read operations do not require trader signatures.
+
+See Section 6 for activation, expiry, and settlement rules.
