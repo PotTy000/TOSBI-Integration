@@ -270,6 +270,19 @@ The TOSBI Worker accesses smart contracts through Stellar RPC, which is not show
 
 Testnet XLM is available through Stellar Friendbot and test tUSDC through the TOSBI faucet.
 
+### 4.2. Position Interface Compatibility
+
+- **Position access:** TOSBI must be able to read on-chain position data without modifying the position.
+- **Position ID:** Each position must have a unique ID within the Position Interface and follow the ID format required by TOSBI.
+- **Position ownership:** The position owner must be the trader account authorized to purchase protection.
+- **Supported assets:** Asset symbols must match those supported by TOSBI and enabled in the Protection Vault. The current implementation supports XLM, BTC, and ETH.
+- **Position data:** The interface must provide the correct direction (LONG or SHORT), size, entry price, mark price, and opening timestamp. The mark price must be kept up to date while the position is open.
+- **Position lifecycle:** The interface must report the correct position status (Open, Closed, or Liquidated). A partial close must reduce the position size. When a position is closed or liquidated, the status, close price, and close timestamp must be updated in the same transaction.
+
+Position data must follow the structure, data types, and units defined in Section 5.
+
+Protection can only be purchased for open positions owned by the trader that meet the purchase conditions of the Protection Vault.
+
 ## 5. Giao diện kỹ thuật (Technical Interfaces)
 
 **Mục tiêu:** Cung cấp đủ technical context để Developer và AI Coding Agent triển khai kết nối chính xác.
